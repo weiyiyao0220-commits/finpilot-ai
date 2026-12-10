@@ -1,0 +1,99 @@
+{
+  "source": "Public historical ETF archives",
+  "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+  "per_asset": {
+    "BND": {
+      "source": "Yahoo Finance via the manisahni/marketdata archive",
+      "origin": "https://raw.githubusercontent.com/manisahni/marketdata/main/daily_adjclose_wide.csv",
+      "sha256": "8d89c10589cf7507a6ce59c6cb93510c7c9a53726fac64d277f863fba3575940",
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-08-20",
+      "rows": 3177
+    },
+    "GLD": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "QQQ": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "TLT": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "VNQ": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "VOO": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "VTI": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    },
+    "VWO": {
+      "source": "S&P 500 + ETF Historical Dataset archive",
+      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
+      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
+      "upstream_sources": [
+        "yahoo"
+      ],
+      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-09",
+      "rows": 3254
+    }
+  }
+}
