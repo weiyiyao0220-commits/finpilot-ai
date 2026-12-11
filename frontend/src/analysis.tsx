@@ -104,7 +104,7 @@ export function Analysis() {
           <a href={facts.source} target="_blank" rel="noreferrer">{t('Issuer disclosure', '发行商披露')}</a>
         </details>)}
       </section>}
-      <DiagnosticsPanel portfolio={chosen} />
+      <DiagnosticsPanel portfolio={chosen} assets={available} />
       <ProjectionPanel key={chosen.id} portfolio={chosen} />
       <PortfolioExplanation portfolio={chosen} />
       <div className="button-row"><RouteButton to="/sandbox">{t('Try in the Investment Sandbox', '在投资沙盒中试用')}</RouteButton></div>
@@ -112,13 +112,29 @@ export function Analysis() {
   </>
 }
 
-function DiagnosticsPanel({ portfolio }: { portfolio: Portfolio }) {
-  const { t } = useFin()
+function DiagnosticsPanel({ portfolio, assets }: { portfolio: Portfolio; assets: Asset[] }) {
+  const { t, lang } = useFin()
   const d = portfolio.diagnostics
+  const automaticEtfs = assets.filter(asset => asset.category !== 'cash' && !asset.manual_only).length
   const geography = { US: t('US', '美国'), 'ex-US': t('Ex-US', '美国以外'), Emerging: t('Emerging', '新兴市场'), Global: t('Global', '全球'), Cash: t('Cash', '现金') }
   return <section className="card padded">
-    <SectionTitle title={t('AI Diversification Check', 'AI 分散化检查')} text={t('Historical correlations, weight concentration and risk compatibility', '历史相关性、权重集中度与风险匹配度')}
+    <SectionTitle title={t('AI Diversification Check', 'AI 分散化检查')} text={t('Historical correlations, weight concentration and risk compatibility for this portfolio', '当前组合的历史相关性、权重集中度与风险匹配度')}
       action={<Pill variant={d.compatibility === 'appropriate' ? 'green' : d.compatibility === 'mismatch' ? 'red' : 'gold'}>{t(...compatibility[d.compatibility])}</Pill>} />
+    {assets.length > 0 && <details className="data-details">
+      <summary>{t(`View current asset pool · ${automaticEtfs} ETFs eligible for automatic recommendations`, `查看当前候选池 · ${automaticEtfs} 只 ETF 可用于自动推荐`)}</summary>
+      <p className="fine-print">{t('The heatmap uses ETFs with a positive weight in the displayed portfolio.', '下方热力图按当前组合中权重大于零的 ETF 计算。')}</p>
+      <div className="table-wrap"><table aria-label={t('Current asset pool', '当前候选池')}>
+        <thead><tr><th scope="col">{t('Asset', '资产')}</th><th scope="col">{t('Eligible for', '使用方式')}</th><th scope="col">{t('Weight in this portfolio', '本组合权重')}</th></tr></thead>
+        <tbody>{assets.map(asset => {
+          const weight = portfolio.weights[asset.ticker] ?? 0
+          return <tr key={asset.ticker}>
+            <th scope="row">{asset.ticker} · {asset.description[lang]}</th>
+            <td>{asset.manual_only ? t('Manual only', '仅手动配置') : t('Automatic and manual', '自动推荐及手动配置')}</td>
+            <td>{weight === 0 ? '0%' : weight < .001 ? '<0.1%' : pct(weight)}</td>
+          </tr>
+        })}</tbody>
+      </table></div>
+    </details>}
     {!d.fits_policy && <Notice variant="warning">{t('This allocation is outside the assessed risk policy. Treat it as a virtual exploration.', '该配置超出了评估风险策略的范围，适用于虚拟探索。')}</Notice>}
     <div className="mini-stats risk-stats">
       <div><small>{t('Largest holding', '最大持仓')}</small><strong>{d.largest.ticker} {pct(d.largest.weight)}</strong></div>
@@ -132,8 +148,8 @@ function DiagnosticsPanel({ portfolio }: { portfolio: Portfolio }) {
         <div><h3>{t('Geographic exposure', '地理敞口')}</h3><div className="metric-list compact-metrics">{Object.entries(d.regions).map(([key, value]) => <MetricPair key={key} label={geography[key as keyof typeof geography] ?? key} value={pct(value)} />)}</div>
           <p className="fine-print">{t('Geography describes ETF mandates. Sector look-through is available only with verified constituent data.', '地理分布根据 ETF 投资范围分类。行业穿透分析需要经过验证的成分股数据。')}</p></div>
       </div>
-      <div><h3>{t('Correlation Heatmap', '相关性热力图')}</h3>
-        {d.correlation_assets.length ? <div className="table-wrap"><table className="heatmap">
+      <div><h3>{t('Correlation Heatmap for Current Holdings', '当前持仓相关性热力图')}</h3>
+        {d.correlation_assets.length ? <div className="table-wrap"><table className="heatmap" aria-label={t('Current holdings correlations', '当前持仓相关性')}>
           <thead><tr><th scope="col">{t('ETF', 'ETF')}</th>{d.correlation_assets.map(symbol => <th scope="col" key={symbol}>{symbol}</th>)}</tr></thead>
           <tbody>{d.correlation.map((row, i) => <tr key={d.correlation_assets[i]}><th scope="row">{d.correlation_assets[i]}</th>
             {row.map((value, j) => <td key={d.correlation_assets[j]} style={value == null ? undefined : { background: value >= 0 ? `color-mix(in srgb, var(--heat-positive) ${Math.round(12 + value * 53)}%, var(--card))` : `color-mix(in srgb, var(--heat-negative) ${Math.round(12 - value * 53)}%, var(--card))` }} title={`${d.correlation_assets[i]} / ${d.correlation_assets[j]}`}>{number(value)}</td>)}

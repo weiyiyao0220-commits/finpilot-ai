@@ -27,11 +27,12 @@ try {
   await heading('Welcome to FinPilot.').waitFor({ timeout: 95000 })
   console.log('Guest works without an API host.')
   await link('Start Risk Assessment').click()
+  await page.getByLabel('Investment horizon').selectOption('12')
   await page.getByLabel('Optional target').selectOption('amount')
   await page.getByRole('spinbutton', { name: 'Target amount (USD)' }).fill('13500')
   await button('Continue to Risk Assessment').click()
   for (let i = 0; i < 9; i++) {
-    await page.getByRole('radio').nth(3).check()
+    await page.getByRole('radio').nth(4).check()
     await button(i === 8 ? 'See My Results' : 'Next Question').click()
   }
   await heading('Portfolio allocation').waitFor()
@@ -43,6 +44,19 @@ try {
   await page.getByText('Annual expense ratio 0.05%', { exact: false }).waitFor()
   await page.locator('summary').filter({ hasText: 'SGOV' }).click()
   await page.getByText('Annual expense ratio 0.09%', { exact: false }).waitFor()
+  const assetPoolSummary = page.getByText('View current asset pool', { exact: false })
+  const assetPool = page.getByRole('table', { name: 'Current asset pool' })
+  const heatmap = page.getByRole('table', { name: 'Current holdings correlations' })
+  const poolRow = symbol => assetPool.getByRole('row', { name: new RegExp(`^${symbol} `) })
+  await assetPoolSummary.click()
+  assert.equal(await assetPool.locator('tbody tr').count(), 19)
+  for (const symbol of ['VXUS', 'SGOV']) {
+    await poolRow(symbol).getByRole('cell', { name: 'Automatic and manual' }).waitFor()
+    const weight = await poolRow(symbol).getByRole('cell').last().innerText()
+    if (weight === '0%') assert.equal(await heatmap.getByRole('columnheader', { name: symbol, exact: true }).count(), 0)
+  }
+  await poolRow('VTI').getByRole('cell', { name: 'Manual only' }).waitFor()
+  await assetPoolSummary.click()
   await button('Adjust Allocation').click()
   const picker = page.getByLabel('Add a supported asset')
   await picker.locator('optgroup').first().waitFor({ state: 'attached' })
@@ -58,6 +72,12 @@ try {
   await button('Normalize Weights').click()
   await button('Recalculate Portfolio').click()
   await page.getByText('Manual allocation', { exact: true }).waitFor()
+  await assetPoolSummary.click()
+  for (const symbol of ['VXUS', 'SGOV', 'VTI']) {
+    const weight = await poolRow(symbol).getByRole('cell').last().innerText()
+    assert(Number.parseFloat(weight) > 0)
+    await heatmap.getByRole('columnheader', { name: symbol, exact: true }).waitFor()
+  }
   console.log('Risk, goals, allocation, adjustment and projection work.')
   await link('Investment Sandbox').click()
   const portfolioSource = page.getByLabel('Portfolio source')
