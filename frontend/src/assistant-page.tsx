@@ -1,5 +1,6 @@
 import { ArrowUp, MessageSquareText, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import Markdown from 'react-markdown'
 import { useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import { useFin } from './state'
@@ -62,7 +63,17 @@ export function AssistantPage() {
         {!messages.length && !pending && <div className="chat-empty"><MessageSquareText size={27} /><h2>{t('What would you like to explore?', '你想了解什么？')}</h2><p>{t('Choose a question or write your own.', '选择一个问题，或输入自己的问题。')}</p></div>}
         {messages.map(message => <div className="chat-turn" key={message.id}>
           <div className="chat-user">{message.question}</div>
-          <div className="chat-reply"><Sparkles size={16} /><div><small>{message.mode === 'llm' ? t('LLM-generated explanation', '模型生成的解释') : t('Rule-based explanation', '规则解释')}</small><p>{message.answer}</p></div></div>
+          <div className="chat-reply">
+            <Sparkles size={16} aria-hidden="true" />
+            <div>
+              <small>{message.mode === 'llm' ? t('LLM-generated explanation', '模型生成的解释') : t('Rule-based explanation', '规则解释')}</small>
+              <div className="chat-reply-text">
+                {message.mode === 'llm'
+                  ? <Markdown skipHtml disallowedElements={['a', 'img']} unwrapDisallowed>{message.answer}</Markdown>
+                  : <p>{message.answer}</p>}
+              </div>
+            </div>
+          </div>
         </div>)}
         {!!pending && <div className="chat-turn"><div className="chat-user">{pending}</div><p className="muted">{t('Preparing an explanation…', '正在生成解释…')}</p></div>}
       </div>
