@@ -117,6 +117,34 @@ test('desktop journey from guest assessment through reset and new registration',
   expect(errors).toEqual([])
 })
 
+test('assistant formats both saved and new replies at a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/profile', route => route.fulfill({ json: {
+    user: { id: 'guest', name: 'Guest', email: null },
+    preferences: { language: 'en', theme: 'light' },
+    membership: { tier: 'Free', chat_limit: 5 },
+  } }))
+  await page.route('**/api/market/status', route => route.fulfill({ json: {} }))
+  await page.route('**/api/ai/history', route => route.fulfill({ json: [{
+    id: 1, question: 'What is my portfolio worth?', mode: 'llm',
+    answer: 'Your starting balance was **$10,000**.\n\n- VOO: 45%\n- QQQ: 25%',
+  }] }))
+  await page.route('**/api/ai/chat', route => route.fulfill({ json: {
+    id: 2, question: 'And the drawdown?', mode: 'llm',
+    answer: '**Maximum drawdown** was 15%.\n\n<strong>Additional detail</strong>',
+  } }))
+
+  await page.goto('/assistant')
+  const replies = page.locator('.chat-reply')
+  await expect(replies.first().locator('strong')).toHaveText('$10,000')
+  await expect(replies.first().getByRole('listitem')).toHaveText(['VOO: 45%', 'QQQ: 25%'])
+  await expect(replies.first()).not.toContainText('**')
+  await page.getByRole('textbox', { name: 'Message' }).fill('And the drawdown?')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(replies.last().locator('strong')).toHaveText('Maximum drawdown')
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390)
+})
+
 test('responsive navigation at phone, 1280px and 1440px', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
