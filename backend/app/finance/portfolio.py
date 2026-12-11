@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linprog, minimize
 
-from .market import ASSETS, BONDS, CORE_BONDS, EQUITY, FinanceError, available_series
+from .market import ASSETS, BONDS, CORE_BONDS, EQUITY, MANUAL_ONLY_ASSETS, FinanceError, available_series
 
 SESSIONS = 252
 MIN_OBSERVATIONS = 252
@@ -51,9 +51,10 @@ def estimate(symbols=None, as_of=None, *, quotes=None):
     quotes = available_series() if quotes is None else quotes
     if "VOO" not in quotes:
         raise FinanceError("The VOO market calendar is unavailable. Refresh the market cache.")
+    candidates = [symbol for symbol in ASSETS if symbol not in MANUAL_ONLY_ASSETS] if symbols is None else list(symbols)
     calendar = quotes["VOO"].index
     if as_of is None:
-        chosen = [series.index[-1] for symbol, series in quotes.items() if symbols is None or symbol in symbols]
+        chosen = [quotes[symbol].index[-1] for symbol in candidates if symbol in quotes]
         if chosen:
             calendar = calendar[calendar <= min(chosen)]
     else:
@@ -62,7 +63,6 @@ def estimate(symbols=None, as_of=None, *, quotes=None):
     if len(calendar) < MIN_OBSERVATIONS + 1:
         raise FinanceError("This date has too little historical market data.")
     calendar = calendar[-(3 * SESSIONS + 1):]
-    candidates = list(ASSETS) if symbols is None else list(symbols)
     series, excluded = {}, []
     for symbol in candidates:
         if symbol == "CASH":
@@ -125,7 +125,7 @@ def optimize(model, level):
     equity = (equity_min + equity_max) / 2
     non_equity = 1 - equity
     benchmark = (
-        (("VTI", "VOO"), .70 * equity),
+        (("VOO",), .70 * equity),
         (("VXUS", "VEU", "EFA", "VWO"), .30 * equity),
         (("BND", "AGG"), .55 * non_equity),
         (("SGOV", "SHY"), .30 * non_equity),

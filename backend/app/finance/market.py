@@ -31,9 +31,29 @@ ASSETS = {
     "VNQ": ("Vanguard Real Estate ETF", "real_estate", "US", "US listed real estate with equity-like risk", "具有股票风险特征的美国上市房地产"),
     "CASH": ("USD Cash", "cash", "Cash", "USD cash modeled at zero return", "按零收益建模的美元现金"),
 }
+MANUAL_ONLY_ASSETS = {"VTI"}
 EQUITY = {"us_equity", "intl_equity", "real_estate"}
 CORE_BONDS = {"core_bond", "short_bond"}
 BONDS = CORE_BONDS | {"intermediate_bond", "inflation_bond", "corporate_bond", "duration_bond"}
+
+# Issuer snapshots for display. Only adjusted price history enters the optimizer.
+FUND_FACTS = {
+    "VXUS": {
+        "issuer": "Vanguard", "benchmark": "FTSE Global All Cap ex US Index",
+        "expense_ratio_pct": 0.05, "inception": "2011-01-26", "as_of": "2026-09-30",
+        "holdings_as_of": "2026-09-30",
+        "top_holdings": [("TSMC", 4.3), ("Samsung Electronics", 2.3), ("SK hynix", 1.7)],
+        "source": "https://workplace.vanguard.com/assets/corp/fund_communications/pdf_publish/us-products/fact-sheet/F3369.pdf",
+    },
+    "SGOV": {
+        "issuer": "iShares", "benchmark": "ICE 0-3 Month US Treasury Securities Index",
+        "expense_ratio_pct": 0.09, "inception": "2020-05-26", "as_of": "2026-12-10",
+        "holdings_as_of": "2026-12-09",
+        "top_holdings": [("US T-Bill 2026-12-22", 9.42), ("US T-Bill 2027-02-02", 8.29),
+                         ("US T-Bill 2026-12-15", 8.24)],
+        "source": "https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf",
+    },
+}
 
 
 class FinanceError(ValueError):
@@ -88,12 +108,14 @@ def data_status():
                           "end": series.index[-1].date().isoformat(), "rows": len(series),
                           "source": meta.get("per_asset", {}).get(symbol, {}).get("source")}
                  for symbol, series in quotes.items()}
-    end = min(series.index[-1].date() for series in quotes.values()) if "VOO" in quotes else None
+    recommendation_quotes = {symbol: series for symbol, series in quotes.items() if symbol not in MANUAL_ONLY_ASSETS}
+    end = min(series.index[-1].date() for series in recommendation_quotes.values()) if "VOO" in recommendation_quotes else None
     now = datetime.now(ZoneInfo("America/New_York")).date()
     return {
         "source": meta.get("source", "Unverified local cache") if quotes else None,
         "downloaded_at": meta.get("downloaded_at"), "assets": per_asset,
         "end": end.isoformat() if end else None, "stale": not end or (now - end).days > 7,
+        "recommendation_etfs": len(recommendation_quotes),
         "missing": [symbol for symbol in ASSETS if symbol != "CASH" and symbol not in quotes],
     }
 
@@ -101,5 +123,6 @@ def data_status():
 def asset_catalog():
     coverage = data_status()["assets"]
     return [{"ticker": s, "name": x[0], "category": x[1], "region": x[2],
-             "description": {"en": x[3], "zh": x[4]}, "available": s == "CASH" or s in coverage}
+             "description": {"en": x[3], "zh": x[4]}, "available": s == "CASH" or s in coverage,
+             "manual_only": s in MANUAL_ONLY_ASSETS, "facts": FUND_FACTS.get(s)}
             for s, x in ASSETS.items()]

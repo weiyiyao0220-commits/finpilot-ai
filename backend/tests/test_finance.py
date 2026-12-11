@@ -160,13 +160,14 @@ def test_replay_rejects_out_of_range():
 
 
 def test_expanded_universe_has_valid_series_and_respects_group_caps():
-    added = {"IWM", "EFA", "VEU", "AGG", "SHY", "IEF", "TIP", "LQD"}
+    added = {"IWM", "EFA", "VEU", "AGG", "SHY", "IEF", "TIP", "LQD", "VXUS", "SGOV"}
     quotes = available_series()
     assert added <= quotes.keys()
     for ticker in added:
         assert len(quotes[ticker]) >= 3 * 252
     model = estimate(quotes=quotes)
     assert added <= set(model.returns.columns)
+    assert "VTI" not in model.returns
     for level in range(1, 6):
         weights, _ = optimize(model, level)
         assert sum(weights[s] for s in ("BND", "AGG")) <= .50 + 1e-7

@@ -82,7 +82,7 @@ export function Analysis() {
           <label>{t('Add a supported asset', '添加支持的资产')}<select value={add} onChange={e => setAdd(e.target.value)}>
             <option value="">{t('Select asset', '请选择资产')}</option>
             {assetChoices.map(group => <optgroup key={group.category} label={t(...group.label)}>
-              {group.options.map(asset => <option key={asset.ticker} value={asset.ticker}>{asset.ticker} · {asset.description[lang]}</option>)}
+              {group.options.map(asset => <option key={asset.ticker} value={asset.ticker}>{asset.ticker} · {asset.description[lang]}{asset.manual_only ? ` · ${t('Manual only', '仅手动配置')}` : ''}</option>)}
             </optgroup>)}</select></label>
           <button className="button secondary" disabled={!add} onClick={() => { setDraft({ ...draft, [add]: 0 }); setAdd('') }}><Plus size={16} />{t('Add Asset', '添加资产')}</button>
         </div>
@@ -93,6 +93,17 @@ export function Analysis() {
         </div>
       </section>}
       <PortfolioStats portfolio={chosen} /><AllocationPanel portfolio={chosen} />
+      {assets.some(asset => asset.facts) && <section className="card padded">
+        <SectionTitle title={t('Fund facts', '基金资料')} />
+        {assets.map(({ ticker, name, facts }) => facts && <details className="data-details" key={ticker}>
+          <summary>{ticker} · {name}</summary>
+          <p>{facts.issuer} · {facts.benchmark}</p>
+          <p>{t('Annual expense ratio', '年费率')} {facts.expense_ratio_pct}% · {t('Fund inception', '成立日期')} {facts.inception} · {t('Facts as of', '资料日期')} {facts.as_of}</p>
+          <p>{t('Three largest holdings', '前三大持仓')} · {facts.holdings_as_of}</p>
+          <ul>{facts.top_holdings.map(([holding, weight]) => <li key={holding}>{holding} · {weight}%</li>)}</ul>
+          <a href={facts.source} target="_blank" rel="noreferrer">{t('Issuer disclosure', '发行商披露')}</a>
+        </details>)}
+      </section>}
       <DiagnosticsPanel portfolio={chosen} />
       <ProjectionPanel key={chosen.id} portfolio={chosen} />
       <PortfolioExplanation portfolio={chosen} />

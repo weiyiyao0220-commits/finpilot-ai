@@ -64,6 +64,7 @@ export function ProfilePage() {
       <div className="metric-list">
         <span>{t('Source', '来源')}</span><strong>{market?.source ?? '—'}</strong>
         <span>{t('ETFs with historical data', '有历史数据的 ETF')}</span><strong>{market ? Object.keys(market.assets).length : '—'}</strong>
+        <span>{t('ETFs in automatic recommendations', '自动推荐池中的 ETF')}</span><strong>{market?.recommendation_etfs ?? '—'}</strong>
         <span>{t('Common estimation cutoff', '共同估计截止日')}</span><strong>{prettyDate(market?.end, lang)}</strong>
         <span>{t('Cache download or import date', '缓存下载或导入日期')}</span><strong>{prettyDate(market?.downloaded_at, lang)}</strong>
         <span>{t('Assets without local coverage', '暂无本地数据的资产')}</span><strong>{market?.missing.join(', ') || '—'}</strong>
