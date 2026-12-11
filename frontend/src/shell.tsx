@@ -1,6 +1,6 @@
 import { BROWSER_DEMO } from './api'
 import { useState, type FormEvent } from 'react'
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronRight, Compass, FlaskConical, Gift, Globe2, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sparkles, Sun, Trophy, UserRound, X } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, ChartNoAxesCombined, ChevronRight, Compass, FlaskConical, Gift, Globe2, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sparkles, Sun, Trophy, UserRound, X } from 'lucide-react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useFin } from './state'
 import { Brand, ErrorNotice, FinePrint, Modal, Pill } from './ui'
@@ -9,6 +9,7 @@ export const navigation = [
   ['dashboard', 'Dashboard', '仪表盘', LayoutDashboard],
   ['advisor', 'AI Advisor', 'AI 投顾', Compass],
   ['analysis', 'Portfolio Analysis', '组合分析', ChartNoAxesCombined],
+  ['validation', 'Strategy Validation', '策略验证', BadgeCheck],
   ['sandbox', 'Investment Sandbox', '投资沙盒', FlaskConical],
   ['assistant', 'AI Assistant', 'AI 助手', Sparkles],
   ['challenge', 'Investment Challenge', '投资挑战赛', Trophy],
@@ -120,9 +121,9 @@ export function Shell() {
       <div className="sidebar-brand"><Brand /><button className="icon-button mobile-menu" aria-label={t('Close navigation', '关闭导航')} onClick={() => setMenuOpen(false)}><X size={20} /></button></div>
       <nav aria-label={t('Main navigation', '主导航')}>
         <div className="nav-section">{t('WORKSPACE', '工作台')}</div>
-        {navigation.slice(0, 5).map(([id, e, z, Icon]) => <NavLink key={id} to={'/' + id} onClick={() => setMenuOpen(false)} title={t(e, z)}><Icon size={19} /><span>{t(e, z)}</span></NavLink>)}
+        {navigation.slice(0, 6).map(([id, e, z, Icon]) => <NavLink key={id} to={'/' + id} onClick={() => setMenuOpen(false)} title={t(e, z)}><Icon size={19} /><span>{t(e, z)}</span></NavLink>)}
         <div className="nav-section">{t('COMMUNITY', '社区')}</div>
-        {navigation.slice(5).map(([id, e, z, Icon]) => <NavLink key={id} to={'/' + id} onClick={() => setMenuOpen(false)} title={t(e, z)}><Icon size={19} /><span>{t(e, z)}</span></NavLink>)}
+        {navigation.slice(6).map(([id, e, z, Icon]) => <NavLink key={id} to={'/' + id} onClick={() => setMenuOpen(false)} title={t(e, z)}><Icon size={19} /><span>{t(e, z)}</span></NavLink>)}
       </nav>
       <div className="sidebar-bottom">
         <Link to="/membership" className="side-plan" onClick={() => setMenuOpen(false)} title={t('View membership', '查看会员')}><Sparkles size={18} /><span><b>FinPilot {profile.membership.tier}</b><small>{t('View membership', '查看会员')}</small></span><ArrowUpRight size={14} /></Link>

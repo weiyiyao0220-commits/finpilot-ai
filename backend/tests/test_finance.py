@@ -9,6 +9,7 @@ from backend.app.finance.market import FinanceError, available_series, clean_pri
 from backend.app.finance.portfolio import (RISK_LIMITS, analyze, build_portfolio, constraints, drawdown,
                                            estimate, feasible, optimize, recommend, return_statistics)
 from backend.app.finance.projection import check_goal, project
+from backend.app.finance.backtest import run_backtest
 from backend.app.finance.replay import advance_cursor, create_replay, public_replay
 from backend.app.finance.risk import DEFINITIONS, assess
 
@@ -153,6 +154,27 @@ def test_replay_weights_are_invariant_to_changes_after_training_cutoff():
     assert advance_cursor(base["records"], 0, "week") > 1
 
 
+def test_backtest_uses_only_pre_rebalance_data():
+    quotes = available_series()
+    base = run_backtest(3, "2019-01-01", "2021-01-01", 2, 6, 10, quotes=quotes)
+    altered = {symbol: data.copy() for symbol, data in quotes.items()}
+    for series in altered.values():
+        series.loc["2019-01-02":] *= 1.5
+    changed = run_backtest(3, "2019-01-01", "2021-01-01", 2, 6, 10, quotes=altered)
+    assert base["rebalances"][0]["weights"] == changed["rebalances"][0]["weights"]
+    assert base["metrics"]["strategy"]["total_return"] != changed["metrics"]["strategy"]["total_return"]
+    assert base["metrics"]["strategy"]["annualized_return"] != base["metrics"]["voo"]["annualized_return"]
+    assert all(np.isfinite(row[key]) for row in base["curve"] for key in ("strategy", "voo", "balanced"))
+    assert base["coverage"]["missing_return_days"] >= 0
+
+
+def test_backtest_rejects_short_or_invalid_windows():
+    with pytest.raises(FinanceError):
+        run_backtest(6, "2019-01-01", "2021-01-01")
+    with pytest.raises(FinanceError):
+        run_backtest(3, "2021-01-01", "2021-02-01")
+
+
 def test_replay_rejects_out_of_range():
     risk = {"level": 3, "loss_tolerance": .10}
     with pytest.raises(FinanceError, match="historical period"):
@@ -161,9 +183,12 @@ def test_replay_rejects_out_of_range():
 
 def test_expanded_universe_has_valid_series_and_respects_group_caps():
     added = {"IWM", "EFA", "VEU", "AGG", "SHY", "IEF", "TIP", "LQD", "VXUS", "SGOV"}
+    commodities = {"DBC", "DBA", "CPER", "USO", "SLV"}
+    bonds = {"BNDX", "EMB", "HYG", "MBB"}
+    sectors = {"XLP", "XLU", "XLV"}
     quotes = available_series()
-    assert added <= quotes.keys()
-    for ticker in added:
+    assert added | commodities | bonds | sectors <= quotes.keys()
+    for ticker in added | commodities | bonds | sectors:
         assert len(quotes[ticker]) >= 3 * 252
     model = estimate(quotes=quotes)
     assert added <= set(model.returns.columns)
@@ -172,6 +197,8 @@ def test_expanded_universe_has_valid_series_and_respects_group_caps():
         weights, _ = optimize(model, level)
         assert sum(weights[s] for s in ("BND", "AGG")) <= .50 + 1e-7
         assert sum(weights[s] for s in ("IEF", "TIP", "TLT")) <= .30 + 1e-7
+        assert sum(weights[s] for s in commodities) <= {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level] + 1e-7
+        assert sum(weights[s] for s in ("EMB", "HYG")) <= {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level] + 1e-7
     c2 = {"level": 2, "loss_tolerance": .1}
     diagnostics = analyze({"VTI": .10, "BND": .27, "AGG": .30, "SHY": .33}, c2, 10000)["diagnostics"]
     assert ["BND", "AGG"] in diagnostics["overlap"]

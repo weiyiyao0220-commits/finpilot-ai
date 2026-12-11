@@ -69,6 +69,22 @@ def test_advisor_adjustment_and_goal(client):
     assert projection.json()["target_probability"] is not None
 
 
+def test_backtest_endpoint_requires_a_session_and_returns_walk_forward_metrics(client):
+    assert client.post("/api/backtest/run", json={}).status_code == 401
+    client.post("/api/auth/guest")
+    response = client.post("/api/backtest/run", json={
+        "risk_level": 3, "start": "2020-01-01", "end": "2022-01-01",
+        "train_years": 2, "rebalance_months": 6, "cost_bps": 10,
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["coverage"]["rebalances"] >= 3
+    assert result["metrics"]["strategy"]["annualized_return"] is not None
+    assert result["metrics"]["voo"]["annualized_return"] is not None
+    assert len(result["curve"]) > 400
+    assert result["latest"]["weights"]
+
+
 def test_replay_versioning_review_membership_and_preservation(client):
     client.post("/api/auth/guest")
     portfolio = load_recommendation(client)

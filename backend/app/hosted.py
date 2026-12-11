@@ -11,7 +11,7 @@ from .main import app as api, hosted_mode, hosted_origin
 
 DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 INDEX = DIST / "index.html"
-ROUTES = ("/", "/dashboard", "/advisor", "/analysis", "/sandbox", "/assistant",
+ROUTES = ("/", "/dashboard", "/advisor", "/analysis", "/validation", "/sandbox", "/assistant",
           "/challenge", "/rewards", "/membership", "/profile")
 
 if not hosted_mode() or not os.getenv("FINPILOT_DB"):

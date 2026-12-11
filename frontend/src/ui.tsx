@@ -8,8 +8,8 @@ export function Brand() {
   return <Link to="/" className="brand"><img src={import.meta.env.BASE_URL + "finpilot.svg"} alt="" /><span>FinPilot <b>AI</b></span></Link>
 }
 
-export function PageTitle({ eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle: string; action?: ReactNode }) {
-  return <header className="page-title"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{subtitle}</p></div>{action}</header>
+export function PageTitle({ eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle?: string; action?: ReactNode }) {
+  return <header className="page-title"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{action}</header>
 }
 export function SectionTitle({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
   return <div className="section-title"><div><h2>{title}</h2>{text && <p>{text}</p>}</div>{action}</div>

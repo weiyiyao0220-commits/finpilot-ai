@@ -18,6 +18,7 @@ const MembershipPage = lazy(() => import('./commercial-pages').then(module => ({
 const ProfilePage = lazy(() => import('./profile').then(module => ({ default: module.ProfilePage })))
 const RewardsPage = lazy(() => import('./commercial-pages').then(module => ({ default: module.RewardsPage })))
 const Sandbox = lazy(() => import('./sandbox').then(module => ({ default: module.Sandbox })))
+const Validation = lazy(() => import('./validation').then(module => ({ default: module.Validation })))
 
 const Router = BROWSER_DEMO ? HashRouter : BrowserRouter
 createRoot(document.getElementById('root')!).render(
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/advisor" element={<Advisor />} />
             <Route path="/analysis" element={<Analysis />} />
             <Route path="/sandbox" element={<Sandbox />} />
+            <Route path="/validation" element={<Validation />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/challenge" element={<ChallengePage />} />
             <Route path="/rewards" element={<RewardsPage />} />

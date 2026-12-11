@@ -15,3 +15,8 @@ playwright-report/
 .test/
 .render-build.*/
 dist-browser/
+*.log
+.coverage
+htmlcov/
+.idea/
+.vscode/

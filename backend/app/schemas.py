@@ -88,6 +88,15 @@ class Advance(Input):
     revision: int = Field(ge=0)
 
 
+class BacktestRequest(Input):
+    risk_level: StrictInt | None = Field(default=None, ge=1, le=5)
+    start: date | None = None
+    end: date | None = None
+    train_years: int = Field(default=3, ge=1, le=5)
+    rebalance_months: int = Field(default=6, ge=1, le=24)
+    cost_bps: float = Field(default=10, ge=0, le=200)
+
+
 class ChatPrompt(Input):
     text: str = Field(min_length=1, max_length=1800)
     language: Literal["en", "zh"] = "en"

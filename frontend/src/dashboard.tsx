@@ -1,4 +1,4 @@
-import { ArrowRight, ChartNoAxesCombined, Coins, Compass, FlaskConical, Goal as GoalIcon, Layers3, ShieldCheck, Sparkles, Trophy, Wallet } from 'lucide-react'
+import { ArrowRight, BadgeCheck, ChartNoAxesCombined, Coins, Compass, FlaskConical, Goal as GoalIcon, Layers3, ShieldCheck, Sparkles, Trophy, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import { Donut, HistoryChart } from './charts'
@@ -42,6 +42,7 @@ export function Dashboard() {
     <section className="quick-section"><SectionTitle title={t('Explore your workspace', '探索工作台')} /><div className="quick-grid">
       <QuickLink title={t('Get AI Advice', '获取 AI 建议')} subtitle={t('Goals and portfolio recommendations', '目标检查与组合建议')} icon={Compass} to="/advisor" />
       <QuickLink title={t('Analyze My Portfolio', '分析投资组合')} subtitle={t('Allocation, risk and diversification', '配置、风险与分散化')} icon={ChartNoAxesCombined} to="/analysis" />
+      <QuickLink title={t('Validate the Strategy', '验证策略有效性')} subtitle={t('Walk-forward out-of-sample test', '滚动样本外检验')} icon={BadgeCheck} to="/validation" />
       <QuickLink title={t('Start Virtual Investing', '开始虚拟投资')} subtitle={t('Replay market history', '回放真实历史行情')} icon={FlaskConical} to="/sandbox" />
       <QuickLink title={t('Ask AI', '询问 AI')} subtitle={t('Make sense of investing terms', '理解常见投资术语')} icon={Sparkles} to="/assistant" />
       <QuickLink title={t('Investment Challenge', '投资挑战赛')} subtitle={t('Explore the six-month format', '了解半年赛季规则')} icon={Trophy} to="/challenge" />

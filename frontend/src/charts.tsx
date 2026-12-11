@@ -1,7 +1,7 @@
 import { Area, AreaChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { money, pct, prettyDate } from './i18n'
 import { useFin } from './state'
-import type { Allocation, HistoryPoint, Projection } from './types'
+import type { Allocation, BacktestPoint, HistoryPoint, Projection } from './types'
 
 export const palette = ['#1a7757', '#88ab56', '#d2a756', '#708b87', '#8e7aa7', '#c4775a', '#547c9e', '#bf9d92', '#69775b', '#9cbf9d', '#878b91']
 const compactMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
@@ -40,6 +40,24 @@ export function HistoryChart({ data, kind }: { data: HistoryPoint[]; kind: 'valu
         {kind === 'value' && <><Line dataKey="value" name={t('Your replay', '我的回放')} stroke="#228a64" strokeWidth={2.5} dot={data.length === 1} isAnimationActive={false} /><Line dataKey="benchmark" name={t('VOO benchmark', 'VOO 基准')} stroke="#af8a48" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} /></>}
         {kind === 'return' && <><ReferenceLine y={0} stroke="var(--line-strong)" /><Line dataKey="return" name={t('Your replay', '我的回放')} stroke="#228a64" strokeWidth={2.5} dot={data.length === 1} isAnimationActive={false} /><Line dataKey="benchmark_return" name={t('VOO benchmark', 'VOO 基准')} stroke="#af8a48" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} /></>}
         {kind === 'drawdown' && <><ReferenceLine y={0} stroke="var(--line-strong)" /><Line dataKey="drawdown" name={t('Drawdown', '回撤')} stroke="#b56952" strokeWidth={2.5} dot={data.length === 1} isAnimationActive={false} /></>}
+      </LineChart>
+    </ResponsiveContainer>
+  </div>
+}
+
+export function BacktestChart({ data }: { data: BacktestPoint[] }) {
+  const { t, lang } = useFin()
+  return <div className="chart-area" aria-label={t('Out-of-sample growth chart', '样本外净值增长图')}>
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={data} margin={{ top: 10, right: 18, left: 1, bottom: 0 }}>
+        <CartesianGrid stroke="var(--line)" strokeDasharray="3 4" vertical={false} />
+        <XAxis dataKey="date" tick={axis} tickLine={false} axisLine={false} tickFormatter={date => prettyDate(date, lang, true)} minTickGap={34} />
+        <YAxis tick={axis} tickLine={false} axisLine={false} tickFormatter={value => compactMoney.format(Number(value))} width={64} domain={['auto', 'auto']} />
+        <Tooltip contentStyle={tooltipStyle} labelFormatter={date => prettyDate(String(date), lang)} formatter={value => money(Number(value))} />
+        <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+        <Line dataKey="strategy" name={t('Validated strategy', '验证策略')} stroke="#228a64" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+        <Line dataKey="voo" name={t('VOO buy & hold', 'VOO 买入持有')} stroke="#af8a48" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+        <Line dataKey="balanced" name={t('60/40 benchmark', '60/40 基准')} stroke="#708b87" strokeWidth={2} dot={false} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   </div>

@@ -88,7 +88,8 @@ def main():
     finance_bundle(bundle)
     revision = hashlib.sha256(bundle.read_bytes()).hexdigest()[:12]
     env = {**os.environ, "VITE_FINPILOT_DATA_REVISION": revision}
-    subprocess.run(["npm", "run", "build:browser"], check=True, cwd=PROJECT / "frontend", env=env)
+    npm = "npm.cmd" if os.name == "nt" else "npm"
+    subprocess.run([npm, "run", "build:browser"], check=True, cwd=PROJECT / "frontend", env=env)
     dist = PROJECT / "frontend" / "dist-browser"
     runtime = dist / "runtime"
     runtime.mkdir(exist_ok=True)

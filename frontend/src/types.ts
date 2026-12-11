@@ -25,3 +25,22 @@ export type Projection = { points: { year: number; p10: number; p50: number; p90
 export type Market = { source: string | null; end: string | null; downloaded_at: string | null; stale: boolean; missing: string[]; recommendation_etfs: number; assets: Record<string, { start: string; end: string; rows: number }> }
 export type Profile = { user: User; reset_allowed: boolean; investment: Investment | null; risk: Risk | null; goal: Goal | null; preferences: Preferences; membership: Membership; points: number; portfolio: Portfolio | null; simulations: SimSummary[] }
 export type ChatMessage = { id: number; question: string; answer: string; mode: 'llm' | 'rules' }
+export type BacktestMetrics = {
+  total_return: number; annualized_return: number; volatility: number; sharpe: number | null
+  max_drawdown: number; wealth_multiple: number; excess_vs_voo: number; excess_vs_balanced?: number
+}
+export type BacktestYear = { year: number; strategy: number | null; voo: number | null; balanced: number | null }
+export type BacktestPoint = { date: string; strategy: number; voo: number; balanced: number }
+export type BacktestRebalance = {
+  date: string; cutoff: string; turnover: number; cost_bps: number; weights: Record<string, number>
+  top: { ticker: string; weight: number }[]; holdings: number; assets_available: number; fallback: string | null
+}
+export type Backtest = {
+  risk_level: number; risk_name: Bilingual; start: string; end: string; requested_start: string; requested_end: string
+  training_years: number; rebalance_months: number; cost_bps: number; initial: number; sessions: number
+  coverage: { assets: number; available_at_last_fit: number; rebalances: number; missing_return_days: number; first: string; last: string }
+  metrics: { strategy: BacktestMetrics; voo: BacktestMetrics; balanced: BacktestMetrics }
+  yearly: BacktestYear[]; curve: BacktestPoint[]; rebalances: BacktestRebalance[]
+  latest: { date: string; cutoff: string; weights: Record<string, number>; fallback: string | null }
+  notes: string[]
+}

@@ -29,12 +29,27 @@ ASSETS = {
     "SHY": ("iShares 1-3 Year Treasury Bond ETF", "short_bond", "US", "US Treasuries maturing in one to three years", "剩余期限一到三年的美国国债"),
     "GLD": ("SPDR Gold Shares", "gold", "Global", "Gold exposure without investment income", "不产生投资收入的黄金敞口"),
     "VNQ": ("Vanguard Real Estate ETF", "real_estate", "US", "US listed real estate with equity-like risk", "具有股票风险特征的美国上市房地产"),
+    "DBC": ("Invesco DB Commodity Index Tracking Fund", "commodity", "Global", "Broad commodity futures exposure", "一篮子大宗商品期货敷口"),
+    "DBA": ("Invesco DB Agriculture Fund", "commodity", "Global", "Agricultural commodity futures", "农产品期货敷口"),
+    "CPER": ("United States Copper Index Fund", "commodity", "Global", "Copper futures exposure", "铜期货敷口"),
+    "USO": ("United States Oil Fund", "commodity", "US", "WTI crude oil futures exposure", "WTI 原油期货敷口"),
+    "SLV": ("iShares Silver Trust", "silver", "Global", "Silver bullion exposure", "白银现货敷口"),
+    "BNDX": ("Vanguard Total International Bond ETF", "intl_bond", "ex-US", "Investment-grade bonds outside the US, currency-hedged", "美国以外投资级债券（货币对冲）"),
+    "EMB": ("iShares J.P. Morgan USD Emerging Markets Bond ETF", "em_bond", "Emerging", "USD emerging-market sovereign bonds", "美元计价新兴市场主权债"),
+    "HYG": ("iShares iBoxx High Yield Corporate Bond ETF", "high_yield_bond", "US", "Below-investment-grade US corporate bonds", "美国高收益公司债"),
+    "MBB": ("iShares MBS ETF", "mbs", "US", "US agency mortgage-backed securities", "美国机构抵押贷款支持证券"),
+    "XLP": ("Consumer Staples Select Sector SPDR Fund", "defensive_equity", "US", "US consumer staples companies", "美国必需消费行业公司"),
+    "XLU": ("Utilities Select Sector SPDR Fund", "defensive_equity", "US", "US utilities companies", "美国公用事业公司"),
+    "XLV": ("Health Care Select Sector SPDR Fund", "defensive_equity", "US", "US health care companies", "美国医疗保健公司"),
     "CASH": ("USD Cash", "cash", "Cash", "USD cash modeled at zero return", "按零收益建模的美元现金"),
 }
 MANUAL_ONLY_ASSETS = {"VTI"}
-EQUITY = {"us_equity", "intl_equity", "real_estate"}
+EQUITY = {"us_equity", "intl_equity", "real_estate", "defensive_equity"}
 CORE_BONDS = {"core_bond", "short_bond"}
-BONDS = CORE_BONDS | {"intermediate_bond", "inflation_bond", "corporate_bond", "duration_bond"}
+BONDS = CORE_BONDS | {"intermediate_bond", "inflation_bond", "corporate_bond", "duration_bond",
+                      "intl_bond", "em_bond", "high_yield_bond", "mbs"}
+COMMODITY = {"gold", "silver", "commodity"}
+SATELLITE_CREDIT = {"EMB", "HYG"}
 
 # Issuer snapshots for display. Only adjusted price history enters the optimizer.
 FUND_FACTS = {

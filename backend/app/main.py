@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from . import assistant, commercial as shop, db, schemas as forms
+from .finance.backtest import run_backtest
 from .finance.market import FinanceError, asset_catalog, data_status
 from .finance.portfolio import analyze, recommend
 from .finance.projection import check_goal, project
@@ -362,6 +363,15 @@ def monte_carlo(form: forms.Projection, user=Depends(authenticated)):
     if target is None and target_return is not None:
         target = portfolio["amount"] * (1. + target_return / 100.)
     return project(portfolio, form.years, target)
+
+
+@app.post("/api/backtest/run")
+def backtest_run(form: forms.BacktestRequest, user=Depends(authenticated)):
+    with db.database() as conn:
+        profile = db.profile_for(conn, user)
+    level = form.risk_level or ((profile["risk"] or {}).get("level") or 3)
+    return run_backtest(level, form.start, form.end, form.train_years,
+                        form.rebalance_months, form.cost_bps)
 
 
 @app.get("/api/simulation/list")

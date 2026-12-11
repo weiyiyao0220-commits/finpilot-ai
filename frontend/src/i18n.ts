@@ -19,8 +19,12 @@ export const categories: Record<string, [string, string]> = {
   intermediate_bond: ['Intermediate Treasuries', '中期美国国债'],
   inflation_bond: ['Inflation-protected Treasuries', '通胀保值国债'],
   corporate_bond: ['Investment-grade corporate bonds', '投资级公司债'],
-  short_bond: ['Short Treasuries', '短期美国国债'], gold: ['Gold', '黄金'], real_estate: ['Listed real estate', '上市房地产'],
-  cash: ['Cash', '现金'],
+  short_bond: ['Short Treasuries', '短期美国国债'], gold: ['Gold', '黄金'],
+  silver: ['Silver', '白银'], commodity: ['Commodity futures', '商品期货'],
+  intl_bond: ['International bonds', '国际债券'], em_bond: ['Emerging-market bonds', '新兴市场债券'],
+  high_yield_bond: ['High-yield bonds', '高收益债券'], mbs: ['Mortgage-backed securities', '抵押贷款支持证券'],
+  defensive_equity: ['Defensive sector equities', '防御性行业股票'],
+  real_estate: ['Listed real estate', '上市房地产'], cash: ['Cash', '现金'],
 }
 export const objectives: Record<string, [string, string]> = {
   preserve: ['Capital preservation', '保全本金'], stable: ['Stable growth', '稳定增长'], balanced: ['Balanced growth', '稳健增长'],

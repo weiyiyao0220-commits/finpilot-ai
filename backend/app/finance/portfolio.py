@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import linprog, minimize
 
-from .market import ASSETS, BONDS, CORE_BONDS, EQUITY, MANUAL_ONLY_ASSETS, FinanceError, available_series
+from .market import (ASSETS, BONDS, COMMODITY, CORE_BONDS, EQUITY, MANUAL_ONLY_ASSETS,
+                     SATELLITE_CREDIT, FinanceError, available_series)
 
 SESSIONS = 252
 MIN_OBSERVATIONS = 252
@@ -21,9 +22,11 @@ OVERLAPS = (
     ("VEU", "VWO"), ("VEU", "EFA"), ("BND", "AGG"),
 )
 TICKER_CAPS = {
-    "CASH": 1., "BND": .50, "AGG": .50, "SGOV": .50, "SHY": .50,
-    "VEU": .35, "EFA": .25, "QQQ": .25, "IEF": .22, "IWM": .20, "VWO": .20,
-    "TIP": .20, "LQD": .18, "GLD": .15, "VNQ": .12, "TLT": .10,
+    "CASH": 1., "BND": .50, "AGG": .50, "SGOV": .50, "SHY": .50, "MBB": .20,
+    "BNDX": .30, "VEU": .35, "EFA": .25, "QQQ": .25, "IEF": .22, "IWM": .20,
+    "VWO": .20, "TIP": .20, "LQD": .18, "GLD": .15, "VNQ": .12, "TLT": .10,
+    "XLP": .10, "XLU": .10, "XLV": .10, "DBC": .10, "EMB": .10, "HYG": .08,
+    "DBA": .05, "CPER": .05, "USO": .05, "SLV": .05,
 }
 
 
@@ -47,7 +50,7 @@ def validated_weights(weights):
     return {symbol: weight / total for symbol, weight in weights.items() if weight > 0}
 
 
-def estimate(symbols=None, as_of=None, *, quotes=None):
+def estimate(symbols=None, as_of=None, *, quotes=None, lookback_sessions=3 * SESSIONS):
     quotes = available_series() if quotes is None else quotes
     if "VOO" not in quotes:
         raise FinanceError("The VOO market calendar is unavailable. Refresh the market cache.")
@@ -62,7 +65,7 @@ def estimate(symbols=None, as_of=None, *, quotes=None):
         calendar = calendar[calendar <= cutoff]
     if len(calendar) < MIN_OBSERVATIONS + 1:
         raise FinanceError("This date has too little historical market data.")
-    calendar = calendar[-(3 * SESSIONS + 1):]
+    calendar = calendar[-(max(lookback_sessions, MIN_OBSERVATIONS) + 1):]
     series, excluded = {}, []
     for symbol in candidates:
         if symbol == "CASH":
@@ -104,9 +107,16 @@ def constraints(symbols, level):
     intl = np.isin(classes, ["intl_equity"])
     aggregate_bonds = np.isin(symbols, ["BND", "AGG"])
     rate_sensitive = np.isin(symbols, ["IEF", "TIP", "TLT"])
+    commodity = np.isin(classes, tuple(COMMODITY)).astype(float)
+    credit = np.isin(symbols, tuple(SATELLITE_CREDIT)).astype(float)
+    sector = np.isin(classes, ["defensive_equity"]).astype(float)
+    commodity_cap = {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level]
+    credit_cap = {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level]
     bounds = [(0., TICKER_CAPS.get(symbol, .45)) for symbol in symbols]
-    return np.vstack([equity, -equity, -defensive, us, intl, aggregate_bonds, rate_sensitive]), np.array([
-        equity_max, -equity_min, -bond_min, min(equity_max, .70), min(equity_max, .40), .50, .30
+    return np.vstack([equity, -equity, -defensive, us, intl, aggregate_bonds, rate_sensitive,
+                      commodity, credit, sector]), np.array([
+        equity_max, -equity_min, -bond_min, min(equity_max, .70), min(equity_max, .40), .50, .30,
+        commodity_cap, credit_cap, .25
     ]), bounds
 
 
