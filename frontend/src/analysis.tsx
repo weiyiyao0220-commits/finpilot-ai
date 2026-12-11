@@ -14,7 +14,7 @@ const percentageWeights = (portfolio: Portfolio) => Object.fromEntries(
 )
 
 export function Analysis() {
-  const { t, profile, refresh } = useFin()
+  const { t, lang, profile, refresh } = useFin()
   const [params, setParams] = useSearchParams()
   const [list, setList] = useState<Portfolio[]>([])
   const [assets, setAssets] = useState<Asset[]>([])
@@ -25,6 +25,11 @@ export function Analysis() {
   const chosenId = chosen?.id
   const [draft, setDraft] = useState<Record<string, number>>(() => chosen ? percentageWeights(chosen) : {})
   const [add, setAdd] = useState('')
+  const available = assets.filter(asset => asset.available)
+  const assetChoices = Object.entries(categories).flatMap(([category, label]) => {
+    const options = available.filter(asset => asset.category === category && !(asset.ticker in draft))
+    return options.length ? [{ category, label, options }] : []
+  })
   const sum = Object.values(draft).reduce((a,b) => a + b, 0)
   const clean = Math.abs(sum - 100) < .00005
   function load() { return api<Portfolio[]>('/portfolio/list').then(setList) }
@@ -76,7 +81,9 @@ export function Analysis() {
         <div className="inline-form">
           <label>{t('Add a supported asset', '添加支持的资产')}<select value={add} onChange={e => setAdd(e.target.value)}>
             <option value="">{t('Select asset', '请选择资产')}</option>
-            {assets.filter(a => a.available && !(a.ticker in draft)).map(a => <option key={a.ticker} value={a.ticker}>{a.ticker} · {t(...categories[a.category])}</option>)}</select></label>
+            {assetChoices.map(group => <optgroup key={group.category} label={t(...group.label)}>
+              {group.options.map(asset => <option key={asset.ticker} value={asset.ticker}>{asset.ticker} · {asset.description[lang]}</option>)}
+            </optgroup>)}</select></label>
           <button className="button secondary" disabled={!add} onClick={() => { setDraft({ ...draft, [add]: 0 }); setAdd('') }}><Plus size={16} />{t('Add Asset', '添加资产')}</button>
         </div>
         <div className="button-row">

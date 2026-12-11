@@ -1,10 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api } from './api'
+import { api, BROWSER_DEMO } from './api'
 import { translator, type Tr } from './i18n'
 import type { Lang, Market, Preferences, Profile, Theme } from './types'
 
 const PREF_KEY = 'finpilot.preferences'
 const RESET_KEY = 'finpilot.reset'
+function clearAppStorage(storage: Storage) {
+  if (!BROWSER_DEMO) {
+    storage.clear()
+    return
+  }
+  for (let index = storage.length - 1; index >= 0; index--) {
+    const key = storage.key(index)
+    if (key?.startsWith('finpilot.')) storage.removeItem(key)
+  }
+}
+
+function returnToWelcome() {
+  window.location.replace(BROWSER_DEMO ? new URL('.', window.location.href).href : '/')
+}
+
 const defaults: Preferences = { language: 'en', theme: 'light' }
 function readPreferences(): Preferences {
   try {
@@ -68,10 +83,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     api<Market>('/market/status').then(setMarket).catch(() => {})
     const crossTab = (event: StorageEvent) => {
       if (event.key === RESET_KEY && event.newValue) {
-        sessionStorage.clear()
+        clearAppStorage(sessionStorage)
         applyPreferences(defaults, false)
         setProfile(null)
-        window.location.replace('/')
+        returnToWelcome()
       }
     }
     window.addEventListener('storage', crossTab)
@@ -103,13 +118,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   async function reset() {
     await pendingPreference.current
     await api('/settings/reset-all', { method: 'POST' })
-    localStorage.clear()
-    sessionStorage.clear()
+    clearAppStorage(localStorage)
+    clearAppStorage(sessionStorage)
     localStorage.setItem(RESET_KEY, Date.now().toString())
     localStorage.removeItem(RESET_KEY)
     setProfile(null)
     applyPreferences(defaults, false)
-    window.location.replace('/')
+    returnToWelcome()
   }
 
   const context = { profile, loading, connectionError, market, lang: prefs.language, theme: prefs.theme,

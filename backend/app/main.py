@@ -6,9 +6,9 @@ import os
 from pathlib import Path
 import secrets
 import sqlite3
+import sys
 from urllib.parse import urlparse
 
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -20,7 +20,10 @@ from .finance.projection import check_goal, project
 from .finance.replay import advance_cursor, create_replay, public_replay
 from .finance.risk import assess, questions
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+if sys.platform != "emscripten":
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 SESSION = "finpilot_session"
 SESSION_SECONDS = 30 * 86400
 log = logging.getLogger(__name__)

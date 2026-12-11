@@ -1,3 +1,4 @@
+import { BROWSER_DEMO } from './api'
 import { useState, type FormEvent } from 'react'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronRight, Compass, FlaskConical, Gift, Globe2, LayoutDashboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, Sparkles, Sun, Trophy, UserRound, X } from 'lucide-react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -47,7 +48,7 @@ export function Welcome() {
   const open = (next: 'login' | 'register') => { setError(null); setMode(next) }
   return <div className="welcome">
     <header className="welcome-nav">
-      <Brand /><div className="welcome-nav-actions"><Appearance /><button className="button secondary header-signin" onClick={() => open('login')}>{t('Sign In', '登录')}</button></div>
+      <Brand /><div className="welcome-nav-actions"><Appearance />{!BROWSER_DEMO && <button className="button secondary header-signin" onClick={() => open('login')}>{t('Sign In', '登录')}</button>}</div>
     </header>
     <main className="welcome-main">
       <section className="welcome-hero">
@@ -56,9 +57,12 @@ export function Welcome() {
           <h1>{t('Your First Step Toward', '迈出更聪明的')} <em>{t('Smarter Investing.', '投资第一步。')}</em></h1>
           <p>{t('Discover your investment style, explore AI-powered portfolios, and practice investing before risking real money.', '了解自己的投资风格，探索 AI 驱动的投资组合，在投入真实资金前先用虚拟资金练习。')}</p>
           <div className="button-row">
-            <button className="button primary" type="button" onClick={() => open('register')} disabled={loading || pending}>{t('Get Started', '开始使用')}<ArrowRight size={17} /></button>
-            <button className="button secondary" type="button" onClick={() => void enter('guest')} disabled={loading || pending}>{pending && !mode ? t('Opening…', '正在打开…') : t('Continue as Guest', '以访客身份继续')}<ArrowUpRight size={16} /></button>
+            {!BROWSER_DEMO && <button className="button primary" type="button" onClick={() => open('register')} disabled={loading || pending}>{t('Get Started', '开始使用')}<ArrowRight size={17} /></button>}
+            <button className={BROWSER_DEMO ? 'button primary' : 'button secondary'} type="button" onClick={() => void enter('guest')} disabled={loading || pending}>{pending && !mode
+              ? BROWSER_DEMO ? t('Preparing the simulator…', '正在加载模拟器…') : t('Opening…', '正在打开…')
+              : t('Continue as Guest', '以访客身份继续')}<ArrowUpRight size={16} /></button>
           </div>
+          {BROWSER_DEMO && <small className="fine-print browser-demo-note">{t('Your progress is stored in this browser. The first visit loads the investment simulator.', '进度保存在当前浏览器中。首次体验需要加载投资模拟器。')}</small>}
           {!mode && <ErrorNotice error={error || (connectionError && new Error('The local API is unavailable. Check that both services are running.'))} />}
         </div>
         <div className="hero-visual" aria-hidden>

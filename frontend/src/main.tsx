@@ -1,10 +1,11 @@
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import '@fontsource-variable/inter'
 import '@fontsource/instrument-serif/400-italic.css'
 import './styles.css'
 import { Shell, Welcome } from './shell'
+import { BROWSER_DEMO } from './api'
 import { SessionProvider } from './state'
 import { Brand } from './ui'
 
@@ -18,9 +19,10 @@ const ProfilePage = lazy(() => import('./profile').then(module => ({ default: mo
 const RewardsPage = lazy(() => import('./commercial-pages').then(module => ({ default: module.RewardsPage })))
 const Sandbox = lazy(() => import('./sandbox').then(module => ({ default: module.Sandbox })))
 
+const Router = BROWSER_DEMO ? HashRouter : BrowserRouter
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <SessionProvider>
         <Suspense fallback={<div className="splash"><Brand /></div>}>
         <Routes>
@@ -40,6 +42,6 @@ createRoot(document.getElementById('root')!).render(
         </Routes>
         </Suspense>
       </SessionProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 )

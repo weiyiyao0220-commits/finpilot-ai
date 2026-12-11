@@ -200,3 +200,16 @@ def test_hosted_https_guest_workflow_and_disabled_reset(tmp_path, monkeypatch):
         assert web.post("/api/challenge/join", json={"style": "assisted"}).status_code == 200
         assert web.post("/api/challenge/sample-reward").json()["balance"] == 500
         assert web.post("/api/rewards/redeem", json={"reward": "pro7"}).status_code == 201
+
+
+def test_adjustments_accept_the_expanded_etf_pool(client):
+    assert client.post("/api/auth/guest").is_success
+    portfolio = load_recommendation(client)
+    tickers = [asset["ticker"] for asset in client.get("/api/market/assets").json()
+               if asset["available"] and asset["ticker"] != "CASH"]
+    assert len(tickers) >= 16
+    result = client.post("/api/portfolio/adjust", json={
+        "portfolio_id": portfolio["id"], "weights": dict.fromkeys(tickers, 1 / len(tickers)),
+    })
+    assert result.status_code == 201, result.text
+    assert set(result.json()["weights"]) == set(tickers)

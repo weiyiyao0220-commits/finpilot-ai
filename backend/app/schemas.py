@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 import re
 
+from .finance.market import ASSETS
+
 
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False, str_strip_whitespace=True)
@@ -54,7 +56,7 @@ class Assessment(Input):
 
 class Adjustment(Input):
     portfolio_id: str
-    weights: dict[str, float] = Field(min_length=1, max_length=11)
+    weights: dict[str, float] = Field(min_length=1, max_length=len(ASSETS))
 
 
 class GoalChange(Input):

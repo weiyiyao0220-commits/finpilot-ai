@@ -5,7 +5,7 @@ import { useFin } from './state'
 import { displayError } from './i18n'
 
 export function Brand() {
-  return <Link to="/" className="brand"><img src="/finpilot.svg" alt="" /><span>FinPilot <b>AI</b></span></Link>
+  return <Link to="/" className="brand"><img src={import.meta.env.BASE_URL + "finpilot.svg"} alt="" /><span>FinPilot <b>AI</b></span></Link>
 }
 
 export function PageTitle({ eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle: string; action?: ReactNode }) {

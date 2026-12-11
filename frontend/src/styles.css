@@ -248,3 +248,5 @@ input[type="radio"], input[type="checkbox"], input[type="range"] { accent-color:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
+
+.browser-demo-note { display: block; margin-top: 14px; }

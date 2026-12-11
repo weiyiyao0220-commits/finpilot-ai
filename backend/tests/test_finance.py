@@ -157,3 +157,21 @@ def test_replay_rejects_out_of_range():
     risk = {"level": 3, "loss_tolerance": .10}
     with pytest.raises(FinanceError, match="historical period"):
         create_replay(10000, "2090-01-01", 6, {}, risk, "historical")
+
+
+def test_expanded_universe_has_valid_series_and_respects_group_caps():
+    added = {"IWM", "EFA", "VEU", "AGG", "SHY", "IEF", "TIP", "LQD"}
+    quotes = available_series()
+    assert added <= quotes.keys()
+    for ticker in added:
+        assert len(quotes[ticker]) >= 3 * 252
+    model = estimate(quotes=quotes)
+    assert added <= set(model.returns.columns)
+    for level in range(1, 6):
+        weights, _ = optimize(model, level)
+        assert sum(weights[s] for s in ("BND", "AGG")) <= .50 + 1e-7
+        assert sum(weights[s] for s in ("IEF", "TIP", "TLT")) <= .30 + 1e-7
+    c2 = {"level": 2, "loss_tolerance": .1}
+    diagnostics = analyze({"VTI": .10, "BND": .27, "AGG": .30, "SHY": .33}, c2, 10000)["diagnostics"]
+    assert ["BND", "AGG"] in diagnostics["overlap"]
+    assert diagnostics["fits_policy"] is False

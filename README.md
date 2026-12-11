@@ -43,7 +43,7 @@ Copy `.env.example` to `.env` and configure `LLM_API_KEY`, `LLM_BASE_URL`, and `
 | Risk assessment | A project-specific weighted 0–100 score with five 20-point bands. Horizon and early withdrawal form risk capacity. Loss tolerance, objectives, reaction, trade-off and volatility choices form risk tolerance. The loss and horizon rules can lower the final band. Experience changes explanation depth and contributes zero points. |
 | Goal check | Required annualized return is `(target / initial)^(1 / years) - 1`. A cumulative target percentage can supply the target amount. The model combines required return, estimated growth, Monte Carlo probability, horizon and loss capacity. Target changes leave the risk band intact. |
 | Historical estimates | Return is `P[t]/P[t-1] - 1`. The last three trading years supply up to 756 daily observations. The app requires at least 252 common daily returns. Annualized arithmetic means are shrunk halfway toward zero. Daily sample covariance is annualized by 252, shrunk 15% toward its diagonal and corrected to positive semidefinite. |
-| Optimization | SciPy SLSQP maximizes `wᵀμ − λwᵀΣw/2`. The five bands use the brief’s equity ranges, defensive-bond floors and aversion coefficients. Constraints include full investment, nonnegative weights, ticker caps, exposure caps for overlapping US and international groups, and limits for TLT, VNQ and GLD. BND and SGOV qualify for the defensive-bond floor. TLT is a duration exposure and VNQ counts as equity-like. A failed solver uses a separately validated feasible policy benchmark when one exists. |
+| Optimization | SciPy SLSQP maximizes `wᵀμ − λwᵀΣw/2`. The five bands use the brief’s equity ranges, defensive-bond floors and aversion coefficients. Constraints include full investment, nonnegative weights, ticker caps, exposure caps for overlapping US and international groups, and limits for TLT, VNQ and GLD. Broad aggregate bond funds and short Treasuries qualify for the defensive-bond floor. BND and AGG share a 50% cap. IEF, TIP and TLT share a 30% duration-sensitive cap. VNQ counts as equity-like. A failed solver uses a separately validated feasible policy benchmark when one exists. |
 | Risk metrics | Model volatility is `sqrt(wᵀΣw)`. Historical portfolio drawdown uses daily constant-weight returns for the estimation window. Historical Sharpe uses aligned daily excess returns and a 0% cash/risk-free assumption. Zero volatility or insufficient history yields an unavailable Sharpe. |
 | Diversification | The system computes single-asset and top-three concentration, asset-class and mandate-based geographic exposure, HHI and Pearson correlation on common daily returns. Correlations at or above 0.85 are flagged. Known overlap pairs are qualitative. Constituent-based overlaps and sector weights require verified holdings data. |
 | Monte Carlo | 5,000 seeded, geometric Brownian motion paths, with monthly-sized steps ending exactly at the selected horizon. Drift uses the arithmetic estimate minus half the variance in log space. The chart shows the 10th, 50th and 90th percentiles by horizon. The model assumes constant parameters and independent shocks. It reports loss probability and, when applicable, modeled target probability. |
@@ -58,10 +58,10 @@ The primary refresh source is [Yahoo Finance via yfinance](https://ranaroussi.gi
 
 | Cached symbols | First session | Last session | Source |
 |---|---|---|---|
-| VOO, VTI, QQQ, VWO, TLT, GLD, VNQ | 2014-01-02 | 2026-12-09 | [S&P 500 + ETF Historical Dataset](https://github.com/Johnbrick123/sp500-data) |
+| VOO, VTI, QQQ, VWO, TLT, GLD, VNQ, IWM, EFA, VEU, AGG, SHY, IEF, TIP, LQD | 2014-01-02 | 2026-12-09 | [S&P 500 + ETF Historical Dataset](https://github.com/Johnbrick123/sp500-data) |
 | BND | 2014-01-02 | 2026-08-20 | [marketdata Yahoo Finance archive](https://github.com/manisahni/marketdata) |
 
-The full available universe shares an estimation cutoff of **2026-08-20**. VXUS and SGOV are in the asset definitions and activate after compatible data is downloaded. The cache stores provider close where available and uses adjusted close for all calculations. BND archive values contain adjusted close only. The two sources use slightly different dividend-adjustment conventions, both designed for total-return estimates. Use the data locally for the course project and review applicable provider terms before redistribution.
+The 16 available ETFs share an estimation cutoff of **2026-08-20**. VXUS and SGOV are in the asset definitions and activate after compatible data is downloaded. The cache stores provider close where available and uses adjusted close for all calculations. BND archive values contain adjusted close only. The two sources use slightly different dividend-adjustment conventions, both designed for total-return estimates. Use the data locally for the course project and review applicable provider terms before redistribution.
 
 FinPilot uses a static ETF universe, close-to-close data and back-adjusted series. It does not have point-in-time ETF constituents or original historical vendor snapshots. Re-scaling an entire pre-trade window for a later corporate action does not change its return ratios. Independent vendor revisions and survivorship effects remain possible.
 
@@ -97,3 +97,16 @@ See [implementation status](docs/IMPLEMENTATION_STATUS.md) for results and remai
 The Render service can be provisioned from a connected private repository using the [Blueprint](https://render.com/docs/infrastructure-as-code) in the project root. Keep the local `.env`, local SQLite files, test artifacts, and dependencies out of the repository. An LLM key is optional for the hosted demo.
 
 The Free service can sleep after inactivity. The first visit can take about a minute, and guest progress can disappear after the service sleeps or restarts. The public demo uses the bundled real-data snapshot and does not refresh from Yahoo during deployment. [Render Free limits](https://render.com/docs/free)
+
+## Browser-only classroom link
+
+[Open the self-contained FinPilot AI guest demo](https://weiyiyao0220-commits.github.io/finpilot-demo/). The public GitHub Pages site serves only the generated demo assets. The finance engine, SciPy optimizer, Monte Carlo scenarios and SQLite run inside the visitor's browser using a self-hosted Pyodide WebAssembly runtime. The first time a visitor starts a session, the browser downloads the calculation engine. Guest progress is stored in IndexedDB on that browser. The shareable build uses normalized historical price indices and rules-based assistant explanations. The browser edition uses guest sessions, with no shared accounts or remote database.
+
+To regenerate the shareable build and check it with a static server:
+
+```sh
+.venv/bin/python -m backend.scripts.build_browser_demo
+.venv/bin/python -m http.server 15372 --bind 127.0.0.1 --directory frontend/dist-browser
+```
+
+In a separate terminal, run `node frontend/scripts/check-browser-demo.mjs http://127.0.0.1:15372/` to check guest entry, risk and goal analysis, portfolio edits, projection, replay review, assistant, challenge, reward redemption, persistence and reset. The full-stack build supports separate deployments with shared server-side persistence and configured AI integrations.

@@ -27,8 +27,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("release")
     parser.add_argument("mirror")
+    universe = sorted(ASSETS.keys() - {"CASH"})
+    parser.add_argument("--symbols", nargs="+", choices=universe)
     args = parser.parse_args()
-    tickers = list(ASSETS.keys() - {"CASH"})
+    tickers = args.symbols or universe
     placeholders = ",".join("?" for _ in tickers)
     primary = duckdb.sql(f"""SELECT ticker,date,adj_close AS adjusted,close,source
                             FROM read_parquet(?) WHERE ticker IN ({placeholders})

@@ -14,18 +14,26 @@ ASSETS = {
     "VOO": ("Vanguard S&P 500 ETF", "us_equity", "US", "Large US companies", "美国大型公司"),
     "VTI": ("Vanguard Total Stock Market ETF", "us_equity", "US", "Broad US equity market", "美国全市场股票"),
     "QQQ": ("Invesco QQQ Trust", "us_equity", "US", "Nasdaq-100 with a technology tilt", "偏重科技行业的纳斯达克 100 指数"),
+    "IWM": ("iShares Russell 2000 ETF", "us_equity", "US", "Small-cap US companies", "美国小盘公司"),
     "VXUS": ("Vanguard Total International Stock ETF", "intl_equity", "ex-US", "Developed and emerging markets outside the US", "美国以外的发达与新兴市场"),
     "VWO": ("Vanguard FTSE Emerging Markets ETF", "intl_equity", "Emerging", "Emerging-market stocks", "新兴市场股票"),
+    "VEU": ("Vanguard FTSE All-World ex-US ETF", "intl_equity", "ex-US", "Large and mid-sized stocks across developed and emerging markets outside the US", "美国以外发达及新兴市场的大中盘股票"),
+    "EFA": ("iShares MSCI EAFE ETF", "intl_equity", "ex-US", "Developed-market stocks outside the US and Canada", "美国及加拿大以外的发达市场股票"),
     "BND": ("Vanguard Total Bond Market ETF", "core_bond", "US", "Broad US investment-grade bonds", "美国投资级综合债券"),
+    "AGG": ("iShares Core US Aggregate Bond ETF", "core_bond", "US", "Broad US investment-grade bonds", "美国投资级综合债券"),
+    "IEF": ("iShares 7-10 Year Treasury Bond ETF", "intermediate_bond", "US", "Intermediate-duration US Treasuries", "美国中期国债"),
+    "TIP": ("iShares TIPS Bond ETF", "inflation_bond", "US", "US Treasury inflation-protected securities", "美国通胀保值国债"),
+    "LQD": ("iShares iBoxx Investment Grade Corporate Bond ETF", "corporate_bond", "US", "US investment-grade corporate bonds with credit and rate risk", "承担信用及利率风险的美国投资级公司债"),
     "TLT": ("iShares 20+ Year Treasury Bond ETF", "duration_bond", "US", "Long-duration Treasuries sensitive to interest rates", "对利率敏感的超长期美国国债"),
     "SGOV": ("iShares 0-3 Month Treasury Bond ETF", "short_bond", "US", "Very short US Treasuries with ETF market risk", "具有 ETF 市场风险的超短期美国国债"),
+    "SHY": ("iShares 1-3 Year Treasury Bond ETF", "short_bond", "US", "US Treasuries maturing in one to three years", "剩余期限一到三年的美国国债"),
     "GLD": ("SPDR Gold Shares", "gold", "Global", "Gold exposure without investment income", "不产生投资收入的黄金敞口"),
     "VNQ": ("Vanguard Real Estate ETF", "real_estate", "US", "US listed real estate with equity-like risk", "具有股票风险特征的美国上市房地产"),
     "CASH": ("USD Cash", "cash", "Cash", "USD cash modeled at zero return", "按零收益建模的美元现金"),
 }
 EQUITY = {"us_equity", "intl_equity", "real_estate"}
 CORE_BONDS = {"core_bond", "short_bond"}
-BONDS = CORE_BONDS | {"duration_bond"}
+BONDS = CORE_BONDS | {"intermediate_bond", "inflation_bond", "corporate_bond", "duration_bond"}
 
 
 class FinanceError(ValueError):

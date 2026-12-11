@@ -11,12 +11,20 @@ from .market import ASSETS, BONDS, CORE_BONDS, EQUITY, FinanceError, available_s
 SESSIONS = 252
 MIN_OBSERVATIONS = 252
 RISK_FREE = 0.0
-# Equity includes VNQ. Only BND and SGOV qualify for the defensive bond minimum.
+# Equity includes VNQ. Broad aggregate bonds and short Treasuries count toward the defensive minimum.
 RISK_LIMITS = {1: (.0, .20, .50, 20), 2: (.10, .40, .35, 10),
                3: (.30, .60, .20, 5), 4: (.50, .80, .10, 2),
                5: (.60, .95, .0, 1)}
-OVERLAPS = {("VOO", "VTI"): "us_large", ("VOO", "QQQ"): "us_large",
-            ("VTI", "QQQ"): "us_large", ("VXUS", "VWO"): "emerging"}
+OVERLAPS = (
+    ("VOO", "VTI"), ("VOO", "QQQ"), ("VTI", "QQQ"), ("VTI", "IWM"),
+    ("VXUS", "VWO"), ("VXUS", "VEU"), ("VXUS", "EFA"),
+    ("VEU", "VWO"), ("VEU", "EFA"), ("BND", "AGG"),
+)
+TICKER_CAPS = {
+    "CASH": 1., "BND": .50, "AGG": .50, "SGOV": .50, "SHY": .50,
+    "VEU": .35, "EFA": .25, "QQQ": .25, "IEF": .22, "IWM": .20, "VWO": .20,
+    "TIP": .20, "LQD": .18, "GLD": .15, "VNQ": .12, "TLT": .10,
+}
 
 
 @dataclass
@@ -89,15 +97,16 @@ def estimate(symbols=None, as_of=None, *, quotes=None):
 
 def constraints(symbols, level):
     equity_min, equity_max, bond_min, _ = RISK_LIMITS[level]
-    equity = np.array([ASSETS[s][1] in EQUITY for s in symbols], dtype=float)
-    defensive = np.array([ASSETS[s][1] in CORE_BONDS for s in symbols], dtype=float)
-    us = np.array([s in {"VOO", "VTI", "QQQ"} for s in symbols], dtype=float)
-    intl = np.array([s in {"VXUS", "VWO"} for s in symbols], dtype=float)
-    bounds = [(0, {"CASH": 1., "TLT": .10, "VNQ": .12, "GLD": .15,
-                   "QQQ": .25, "VWO": .20, "SGOV": .50, "BND": .50}.get(s, .45))
-              for s in symbols]
-    return np.vstack([equity, -equity, -defensive, us, intl]), np.array([
-        equity_max, -equity_min, -bond_min, min(equity_max, .70), min(equity_max, .40)
+    classes = [ASSETS[s][1] for s in symbols]
+    equity = np.isin(classes, tuple(EQUITY)).astype(float)
+    defensive = np.isin(classes, tuple(CORE_BONDS)).astype(float)
+    us = np.isin(classes, ["us_equity"])
+    intl = np.isin(classes, ["intl_equity"])
+    aggregate_bonds = np.isin(symbols, ["BND", "AGG"])
+    rate_sensitive = np.isin(symbols, ["IEF", "TIP", "TLT"])
+    bounds = [(0., TICKER_CAPS.get(symbol, .45)) for symbol in symbols]
+    return np.vstack([equity, -equity, -defensive, us, intl, aggregate_bonds, rate_sensitive]), np.array([
+        equity_max, -equity_min, -bond_min, min(equity_max, .70), min(equity_max, .40), .50, .30
     ]), bounds
 
 
@@ -114,8 +123,19 @@ def optimize(model, level):
     # L1-nearest feasible allocation to a diversified policy benchmark.
     equity_min, equity_max, _, aversion = RISK_LIMITS[level]
     equity = (equity_min + equity_max) / 2
-    base = {"VTI": .7 * equity, "VXUS": .3 * equity, "BND": .55 * (1-equity),
-            "SGOV": .30 * (1-equity), "CASH": .15 * (1-equity)}
+    non_equity = 1 - equity
+    benchmark = (
+        (("VTI", "VOO"), .70 * equity),
+        (("VXUS", "VEU", "EFA", "VWO"), .30 * equity),
+        (("BND", "AGG"), .55 * non_equity),
+        (("SGOV", "SHY"), .30 * non_equity),
+        (("CASH",), .15 * non_equity),
+    )
+    base = {}
+    for alternatives, weight in benchmark:
+        symbol = next((ticker for ticker in alternatives if ticker in symbols), None)
+        if symbol is not None:
+            base[symbol] = weight
     anchor = np.array([base.get(s, 0.) for s in symbols])
     size = len(symbols)
     eye = np.eye(size)

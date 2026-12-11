@@ -16,6 +16,9 @@ export const prettyDate = (value: string | null | undefined, lang: Lang, short =
 export const categories: Record<string, [string, string]> = {
   us_equity: ['US equities', '美国股票'], intl_equity: ['International equities', '国际股票'],
   core_bond: ['Core bonds', '核心债券'], duration_bond: ['Long-duration bonds', '长久期债券'],
+  intermediate_bond: ['Intermediate Treasuries', '中期美国国债'],
+  inflation_bond: ['Inflation-protected Treasuries', '通胀保值国债'],
+  corporate_bond: ['Investment-grade corporate bonds', '投资级公司债'],
   short_bond: ['Short Treasuries', '短期美国国债'], gold: ['Gold', '黄金'], real_estate: ['Listed real estate', '上市房地产'],
   cash: ['Cash', '现金'],
 }

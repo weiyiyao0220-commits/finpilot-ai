@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import secrets
 import sqlite3
+import sys
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 SCHEMA = """
@@ -114,7 +115,8 @@ def database(write=False):
 
 def initialize():
     with database() as conn:
-        conn.execute("PRAGMA journal_mode = WAL")
+        if sys.platform != "emscripten":
+            conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
 
 
