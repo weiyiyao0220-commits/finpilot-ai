@@ -7,9 +7,9 @@ import pandas as pd
 from scipy.optimize import linprog, minimize
 
 from .market import (ASSETS, BONDS, COMMODITY, CORE_BONDS, EQUITY, MANUAL_ONLY_ASSETS,
-                     SATELLITE_CREDIT, FinanceError, available_series)
+                     SATELLITE_CREDIT, SESSIONS_PER_YEAR, FinanceError, available_series)
 
-SESSIONS = 252
+SESSIONS = SESSIONS_PER_YEAR
 MIN_OBSERVATIONS = 252
 RISK_FREE = 0.0
 # Equity includes VNQ. Broad aggregate bonds and short Treasuries count toward the defensive minimum.
@@ -50,7 +50,7 @@ def validated_weights(weights):
     return {symbol: weight / total for symbol, weight in weights.items() if weight > 0}
 
 
-def estimate(symbols=None, as_of=None, *, quotes=None, lookback_sessions=3 * SESSIONS):
+def estimate(symbols=None, as_of=None, *, quotes=None, lookback_sessions=3 * SESSIONS, full_window=False):
     quotes = available_series() if quotes is None else quotes
     if "VOO" not in quotes:
         raise FinanceError("The VOO market calendar is unavailable. Refresh the market cache.")
@@ -63,9 +63,11 @@ def estimate(symbols=None, as_of=None, *, quotes=None, lookback_sessions=3 * SES
     else:
         cutoff = pd.Timestamp(as_of)
         calendar = calendar[calendar <= cutoff]
-    if len(calendar) < MIN_OBSERVATIONS + 1:
+    window = max(lookback_sessions, MIN_OBSERVATIONS)
+    minimum = window if full_window else MIN_OBSERVATIONS
+    if len(calendar) < minimum + 1:
         raise FinanceError("This date has too little historical market data.")
-    calendar = calendar[-(max(lookback_sessions, MIN_OBSERVATIONS) + 1):]
+    calendar = calendar[-(window + 1):]
     series, excluded = {}, []
     for symbol in candidates:
         if symbol == "CASH":
@@ -76,15 +78,15 @@ def estimate(symbols=None, as_of=None, *, quotes=None, lookback_sessions=3 * SES
         else:
             excluded.append(symbol)
             continue
-        if values.count() < MIN_OBSERVATIONS or pd.isna(values.iloc[-1]):
+        if values.count() < minimum or pd.isna(values.iloc[-1]):
             excluded.append(symbol)
             continue
         series[symbol] = values
     if (symbols is not None and excluded) or not series:
         raise FinanceError("Insufficient aligned history for: " + ", ".join(excluded or candidates))
     returns = pd.DataFrame(series).dropna()
-    if len(returns) < MIN_OBSERVATIONS:
-        raise FinanceError("These assets have fewer than 252 common daily returns.")
+    if len(returns) < minimum:
+        raise FinanceError(f"These assets have fewer than {minimum} common daily returns.")
     sample_mean = returns.mean().to_numpy() * SESSIONS
     mean = .50 * sample_mean  # Shrink the noisy historical mean halfway toward zero.
     covariance = returns.cov().to_numpy() * SESSIONS
@@ -103,7 +105,7 @@ def constraints(symbols, level):
     classes = [ASSETS[s][1] for s in symbols]
     equity = np.isin(classes, tuple(EQUITY)).astype(float)
     defensive = np.isin(classes, tuple(CORE_BONDS)).astype(float)
-    us = np.isin(classes, ["us_equity"])
+    us = [category in EQUITY and ASSETS[symbol][2] == "US" for symbol, category in zip(symbols, classes)]
     intl = np.isin(classes, ["intl_equity"])
     aggregate_bonds = np.isin(symbols, ["BND", "AGG"])
     rate_sensitive = np.isin(symbols, ["IEF", "TIP", "TLT"])

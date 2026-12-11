@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from backend.app.finance.market import FinanceError, available_series, clean_prices
+from backend.app.finance.market import FinanceError, available_series, clean_prices, data_status
 from backend.app.finance.portfolio import (RISK_LIMITS, analyze, build_portfolio, constraints, drawdown,
                                            estimate, feasible, optimize, recommend, return_statistics)
 from backend.app.finance.projection import check_goal, project
@@ -175,6 +175,49 @@ def test_backtest_rejects_short_or_invalid_windows():
         run_backtest(3, "2021-01-01", "2021-02-01")
 
 
+def test_backtest_requires_full_trailing_history_and_respects_the_shared_cutoff():
+    quotes = available_series()
+    market = data_status()
+    model = estimate(as_of="2021-07-30", quotes=quotes, lookback_sessions=756, full_window=True)
+    assert len(model.returns) == 756
+    assert "SGOV" in model.excluded
+    result = run_backtest(3, start="2021-08-02", quotes=quotes)
+    assert result["end"] == market["end"]
+    assert result["coverage"]["missing_return_days"] == 0
+    assert all(row["training_start"] < row["cutoff"] < row["date"] and row["training_observations"] == 756
+               for row in result["rebalances"])
+    with pytest.raises(FinanceError, match="common market data ends"):
+        run_backtest(3, end="2090-01-01", quotes=quotes)
+    with pytest.raises(FinanceError, match="needs a test start"):
+        run_backtest(3, start="2018-08-20", train_years=5, quotes=quotes)
+    one_year = run_backtest(3, end="2017-01-01", train_years=1, quotes=quotes)
+    assert one_year["start"] == market["backtest_starts"][1]
+    assert one_year["rebalances"][0]["training_observations"] == 252
+
+
+def test_backtest_rejects_missing_prices_for_held_assets():
+    quotes = available_series()
+    quotes["BND"] = quotes["BND"].drop(pd.Timestamp("2025-02-03"))
+    with pytest.raises(FinanceError, match="BND on 2025-02-03"):
+        run_backtest(3, start="2025-01-02", end="2025-06-30", quotes=quotes)
+
+
+def test_backtest_entry_costs_and_yearly_returns_match_the_curve():
+    result = run_backtest(3, start="2021-07-01", end="2023-03-01", cost_bps=10)
+    initial = result["initial"]
+    first, last = result["curve"][0], result["curve"][-1]
+    first_fit = result["rebalances"][0]
+    assert first_fit["turnover"] == pytest.approx(1 - first_fit["weights"].get("CASH", 0))
+    assert first["strategy"] == pytest.approx(initial * (1 - .001 * first_fit["turnover"]))
+    assert first["balanced"] == pytest.approx(initial * .999)
+    assert first["voo"] == pytest.approx(initial)
+    for key in ("strategy", "balanced", "voo"):
+        assert result["metrics"][key]["wealth_multiple"] == pytest.approx(last[key] / initial)
+        assert np.prod([1 + row[key] for row in result["yearly"]]) == pytest.approx(last[key] / initial)
+    curve = pd.DataFrame(result["curve"]).set_index("date")
+    assert result["yearly"][1]["voo"] == pytest.approx(curve.at["2022-12-30", "voo"] / curve.at["2021-12-31", "voo"] - 1)
+
+
 def test_replay_rejects_out_of_range():
     risk = {"level": 3, "loss_tolerance": .10}
     with pytest.raises(FinanceError, match="historical period"):
@@ -199,6 +242,10 @@ def test_expanded_universe_has_valid_series_and_respects_group_caps():
         assert sum(weights[s] for s in ("IEF", "TIP", "TLT")) <= .30 + 1e-7
         assert sum(weights[s] for s in commodities) <= {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level] + 1e-7
         assert sum(weights[s] for s in ("EMB", "HYG")) <= {1: .05, 2: .10, 3: .15, 4: .20, 5: .25}[level] + 1e-7
+        assert sum(weights[s] for s in {"VOO", "QQQ", "IWM", "VNQ"} | sectors) <= .70 + 1e-7
+    overweight = analyze({"VOO": .45, "QQQ": .25, "XLP": .05, "XLU": .10, "XLV": .10, "CASH": .05},
+                         {"level": 5, "loss_tolerance": None}, 10000)
+    assert overweight["diagnostics"]["fits_policy"] is False
     c2 = {"level": 2, "loss_tolerance": .1}
     diagnostics = analyze({"VTI": .10, "BND": .27, "AGG": .30, "SHY": .33}, c2, 10000)["diagnostics"]
     assert ["BND", "AGG"] in diagnostics["overlap"]

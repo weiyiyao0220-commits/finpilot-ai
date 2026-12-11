@@ -77,7 +77,7 @@ git push -u origin main
 
 ## 三、让别人打开一个链接就能访问
 
-使用目录：`finpilot-demo-pages`
+老师和组员可以打开 [FinPilot AI 正式演示站](https://weiyiyao0220-commits.github.io/finpilot-demo/)，选择「以访客身份继续」。准备发布时，使用源码仓库生成的 `frontend/dist-browser` 目录。
 
 这是已经构建好的纯静态网站，包含：
 
@@ -91,8 +91,8 @@ finpilot.svg
 
 ### 推荐做法：单独的 GitHub Pages 仓库
 
-1. 新建一个仓库，例如 `finpilot-demo`。
-2. 把 `finpilot-demo-pages` 里的**所有文件**上传到仓库根目录。
+1. 打开现有的 [finpilot-demo 仓库](https://github.com/weiyiyao0220-commits/finpilot-demo)。
+2. 把 `frontend/dist-browser` 里的文件更新到仓库根目录，包括 `.nojekyll`、`assets` 和 `runtime`。
 3. 进入仓库 **Settings → Pages**：
    - Source: **Deploy from a branch**
    - Branch: **main**
@@ -112,7 +112,7 @@ https://<你的GitHub用户名>.github.io/<仓库名>/#/validation
 https://weiyiyao0220-commits.github.io/finpilot-demo/#/dashboard
 ```
 
-如果继续使用原来的 `finpilot-demo` 仓库，只需用 `finpilot-demo-pages` 的内容替换仓库根目录文件，然后提交。原链接不变，新增 `#/validation`。
+访客从工作台进入「策略验证」可查看滚动回测，也可以直接访问 `#/validation`。
 
 ### 注意
 
@@ -123,7 +123,7 @@ https://weiyiyao0220-commits.github.io/finpilot-demo/#/dashboard
 ### 本地预览静态包
 
 ```bat
-py -m http.server 8080 --directory C:\Users\jizhh\Desktop\finpilot-demo-pages
+py -m http.server 8080 --directory frontend\dist-browser
 ```
 
 打开：
@@ -148,7 +148,7 @@ http://127.0.0.1:8080/#/dashboard
 frontend/dist-browser
 ```
 
-把 `frontend/dist-browser` 里的内容重新复制到 `finpilot-demo-pages`，再上传覆盖 GitHub Pages 仓库即可。
+将生成的文件更新到 `finpilot-demo` 仓库，检查 GitHub Pages 构建成功后，从公开链接用访客身份跑一遍问卷、调仓和策略验证。
 
 ---
 
@@ -156,7 +156,7 @@ frontend/dist-browser
 
 | 目录 | 用途 | 是否包含源代码 |
 |---|---|---|
-| `finpilot-ai-github` | 上传到 GitHub 给组员开发、运行、交作业 | 是 |
-| `finpilot-demo-pages` | 上传到 GitHub Pages 给任何人打开链接 | 否，只有构建后的静态文件 |
+| `finpilot-ai` 源码仓库 | 组员开发、在本地运行和提交课程作业 | 是 |
+| `finpilot-demo` 发布仓库 | 通过 GitHub Pages 分发构建后的演示站 | 否，只有构建后的静态文件 |
 
 组内共享代码用第一个；对外演示链接用第二个。

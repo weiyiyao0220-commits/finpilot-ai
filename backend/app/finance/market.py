@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 MARKET_DIR = Path(__file__).resolve().parents[2] / "data" / "market"
+SESSIONS_PER_YEAR = 252
 ASSETS = {
     "VOO": ("Vanguard S&P 500 ETF", "us_equity", "US", "Large US companies", "美国大型公司"),
     "VTI": ("Vanguard Total Stock Market ETF", "us_equity", "US", "Broad US equity market", "美国全市场股票"),
@@ -29,11 +30,11 @@ ASSETS = {
     "SHY": ("iShares 1-3 Year Treasury Bond ETF", "short_bond", "US", "US Treasuries maturing in one to three years", "剩余期限一到三年的美国国债"),
     "GLD": ("SPDR Gold Shares", "gold", "Global", "Gold exposure without investment income", "不产生投资收入的黄金敞口"),
     "VNQ": ("Vanguard Real Estate ETF", "real_estate", "US", "US listed real estate with equity-like risk", "具有股票风险特征的美国上市房地产"),
-    "DBC": ("Invesco DB Commodity Index Tracking Fund", "commodity", "Global", "Broad commodity futures exposure", "一篮子大宗商品期货敷口"),
-    "DBA": ("Invesco DB Agriculture Fund", "commodity", "Global", "Agricultural commodity futures", "农产品期货敷口"),
-    "CPER": ("United States Copper Index Fund", "commodity", "Global", "Copper futures exposure", "铜期货敷口"),
-    "USO": ("United States Oil Fund", "commodity", "US", "WTI crude oil futures exposure", "WTI 原油期货敷口"),
-    "SLV": ("iShares Silver Trust", "silver", "Global", "Silver bullion exposure", "白银现货敷口"),
+    "DBC": ("Invesco DB Commodity Index Tracking Fund", "commodity", "Global", "Broad commodity futures exposure", "一篮子大宗商品期货敞口"),
+    "DBA": ("Invesco DB Agriculture Fund", "commodity", "Global", "Agricultural commodity futures", "农产品期货敞口"),
+    "CPER": ("United States Copper Index Fund", "commodity", "Global", "Copper futures exposure", "铜期货敞口"),
+    "USO": ("United States Oil Fund", "commodity", "US", "WTI crude oil futures exposure", "WTI 原油期货敞口"),
+    "SLV": ("iShares Silver Trust", "silver", "Global", "Silver bullion exposure", "白银现货敞口"),
     "BNDX": ("Vanguard Total International Bond ETF", "intl_bond", "ex-US", "Investment-grade bonds outside the US, currency-hedged", "美国以外投资级债券（货币对冲）"),
     "EMB": ("iShares J.P. Morgan USD Emerging Markets Bond ETF", "em_bond", "Emerging", "USD emerging-market sovereign bonds", "美元计价新兴市场主权债"),
     "HYG": ("iShares iBoxx High Yield Corporate Bond ETF", "high_yield_bond", "US", "Below-investment-grade US corporate bonds", "美国高收益公司债"),
@@ -112,6 +113,12 @@ def available_series():
             and (prices := load_prices(symbol)) is not None}
 
 
+def common_end(quotes):
+    return min((series.index[-1] for symbol, series in quotes.items()
+                if symbol in ASSETS and symbol != "CASH" and symbol not in MANUAL_ONLY_ASSETS),
+               default=None)
+
+
 def data_status():
     quotes = available_series()
     meta = {}
@@ -124,13 +131,18 @@ def data_status():
                           "source": meta.get("per_asset", {}).get(symbol, {}).get("source")}
                  for symbol, series in quotes.items()}
     recommendation_quotes = {symbol: series for symbol, series in quotes.items() if symbol not in MANUAL_ONLY_ASSETS}
-    end = min(series.index[-1].date() for series in recommendation_quotes.values()) if "VOO" in recommendation_quotes else None
+    end = common_end(quotes).date() if "VOO" in quotes else None
+    calendar = quotes["VOO"].index if "VOO" in quotes else ()
+    backtest_starts = {years: calendar[position].date().isoformat()
+                       for years in range(1, 6) if (position := years * SESSIONS_PER_YEAR + 1) < len(calendar)
+                       and calendar[position].date() <= end}
     now = datetime.now(ZoneInfo("America/New_York")).date()
     return {
         "source": meta.get("source", "Unverified local cache") if quotes else None,
         "downloaded_at": meta.get("downloaded_at"), "assets": per_asset,
         "end": end.isoformat() if end else None, "stale": not end or (now - end).days > 7,
         "recommendation_etfs": len(recommendation_quotes),
+        "backtest_starts": backtest_starts,
         "missing": [symbol for symbol in ASSETS if symbol != "CASH" and symbol not in quotes],
     }
 

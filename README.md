@@ -53,9 +53,9 @@ For a Chinese step-by-step guide aimed at group members, see [GROUP_GUIDE.md](GR
 
 ## Put it on the internet
 
-The local launcher binds to `127.0.0.1`, so `http://127.0.0.1:5173` works only on the machine running it. To let classmates or the grader open a normal URL, choose one of these two paths.
+Share the [official classroom demo](https://weiyiyao0220-commits.github.io/finpilot-demo/) with classmates and graders. It runs on GitHub Pages and visitors can continue as guests. The local launcher binds to `127.0.0.1` for development on the machine running it.
 
-### Option 1 — Render full-stack demo (recommended)
+### Render full-stack deployment
 
 The repository already contains a Render Blueprint. It runs FastAPI, SQLite and the built React frontend on one HTTPS origin.
 
@@ -66,7 +66,7 @@ The repository already contains a Render Blueprint. It runs FastAPI, SQLite and 
 
 The free service sleeps after inactivity; the first visit can take about a minute. Guest progress may disappear after a restart. Hosted mode disables the global reset endpoint.
 
-### Option 2 — Browser-only static demo
+### Browser-only static release
 
 The finance engine can run entirely in the visitor's browser through Pyodide, so the site can be hosted as static files on GitHub Pages, Netlify or Vercel.
 
@@ -74,7 +74,7 @@ The finance engine can run entirely in the visitor's browser through Pyodide, so
 .venv/bin/python -m backend.scripts.build_browser_demo
 ```
 
-Then publish the generated `frontend/dist-browser` folder. On Windows, run the same command with `.venv\Scripts\python.exe`. The first visit downloads the Python runtime; after that, guest progress is stored in the browser.
+Publish the contents of `frontend/dist-browser` to the existing [finpilot-demo Pages repository](https://github.com/weiyiyao0220-commits/finpilot-demo). On Windows, run the same command with `.venv\Scripts\python.exe`. The first guest session downloads the Python runtime and progress is stored in the browser.
 
 ## Project structure
 
@@ -111,7 +111,7 @@ start.sh / start.bat      macOS/Linux and Windows launchers
 | Risk metrics | Model volatility is `sqrt(wᵀΣw)`. Historical portfolio drawdown uses daily constant-weight returns for the estimation window. Historical Sharpe uses aligned daily excess returns and a 0% cash/risk-free assumption. Zero volatility or insufficient history yields an unavailable Sharpe. |
 | Diversification | The system computes single-asset and top-three concentration, asset-class and mandate-based geographic exposure, HHI and Pearson correlation on common daily returns. Correlations at or above 0.85 are flagged. Known overlap pairs are qualitative. Constituent-based overlaps and sector weights require verified holdings data. |
 | Monte Carlo | 5,000 seeded, geometric Brownian motion paths, with monthly-sized steps ending exactly at the selected horizon. Drift uses the arithmetic estimate minus half the variance in log space. The chart shows the 10th, 50th and 90th percentiles by horizon. The model assumes constant parameters and independent shocks. It reports loss probability and, when applicable, modeled target probability. |
-| Out-of-sample validation | A walk-forward test fits the constrained optimizer on a rolling training window (2, 3 or 5 years), freezes the weights, and holds them until the next scheduled rebalance (3, 6 or 12 months). Each fit uses only sessions strictly before its rebalance date, so the test window cannot leak into the allocation. Turnover is charged at a configurable one-way cost (10 bps by default). The same dates and costs apply to a VOO buy-and-hold benchmark and a 60/40 VOO/BND benchmark. Reported figures include annualized return, volatility, Sharpe, maximum drawdown and calendar-year returns. |
+| Out-of-sample validation | Each fit uses a full window of 504, 756 or 1,260 daily returns from before the rebalance date. Assets with shorter or incomplete histories are omitted from that fit. The strategy holds its positions until the next scheduled rebalance. The test ends within the common data coverage and stops if a held asset is missing a required close. The strategy and 60/40 VOO/BND benchmark use the same dates and one-way turnover cost at entry and rebalances. VOO buy-and-hold is a fee-free reference. Total return includes the entry fee, and annual returns use the prior year-end value or the original capital in the first year. |
 | Historical replay | Historical AI allocations use returns through the last completed session strictly before the requested start date. The first eligible session’s close establishes buy-and-hold positions. Index units can be fractional. All closes are total-return compatible, cash earns 0%, and the portfolio and VOO benchmark use the same dates and zero explicit fees. Dividends are embedded in the adjusted series. The replay stores the original fit and holdings as an immutable snapshot. Current manual weights can carry hindsight and are labeled as a fixed-weight exploration. |
 | Review | Daily snapshots track cumulative return, benchmark return, peak-to-trough drawdown and asset dollar contributions. Realized volatility and Sharpe require 63 sessions. Realized geometric annualized return requires 252 sessions. Completion grants a one-time 30-day Pro trial when the user generates the review. |
 
@@ -197,4 +197,4 @@ To regenerate the shareable build and check it with a static server:
 .venv/bin/python -m http.server 15372 --bind 127.0.0.1 --directory frontend/dist-browser
 ```
 
-In a separate terminal, run `node frontend/scripts/check-browser-demo.mjs http://127.0.0.1:15372/` to check guest entry, risk and goal analysis, portfolio edits, projection, replay review, assistant, challenge, reward redemption, persistence and reset. The full-stack build supports separate deployments with shared server-side persistence and configured AI integrations.
+In a separate terminal, run `node frontend/scripts/check-browser-demo.mjs http://127.0.0.1:15372/` to check guest entry, risk and goal analysis, portfolio edits, projection, strategy validation, replay review, assistant, challenge, reward redemption, persistence and reset. The full-stack build supports separate deployments with shared server-side persistence and configured AI integrations.

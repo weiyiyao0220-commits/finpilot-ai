@@ -22,7 +22,7 @@ export type SimSummary = { id: string; start: string; complete: boolean; progres
 export type Simulation = { id: string; revision: number; reviewed: boolean; amount: number; months: number; start: string; requested_start: string; scheduled_end: string; portfolio: Portfolio; source: string; risk: Risk; history: HistoryPoint[]; holdings: Holding[]; current: HistoryPoint; cursor: number; total_sessions: number; complete: boolean; profit_loss: number; max_drawdown: number; annualized_return: number | null; volatility: number | null; sharpe: number | null; original_reference: { id: string; as_of: string; weights: Record<string, number> } | null }
 export type Review = { return: number; annualized_return: number | null; volatility: number | null; sharpe: number | null; max_drawdown: number; benchmark_return: number; difference: number; best: Holding; worst: Holding; contributors: Holding[]; risk_fit: string; loss_tolerance: number | null; tolerance_exceeded: boolean; hhi: number; held_assets: number; start: string; end: string }
 export type Projection = { points: { year: number; p10: number; p50: number; p90: number }[]; median: number; loss_probability: number; target_probability: number | null; paths: number; years: number; target: number | null }
-export type Market = { source: string | null; end: string | null; downloaded_at: string | null; stale: boolean; missing: string[]; recommendation_etfs: number; assets: Record<string, { start: string; end: string; rows: number }> }
+export type Market = { source: string | null; end: string | null; downloaded_at: string | null; stale: boolean; missing: string[]; recommendation_etfs: number; backtest_starts: Record<string, string>; assets: Record<string, { start: string; end: string; rows: number }> }
 export type Profile = { user: User; reset_allowed: boolean; investment: Investment | null; risk: Risk | null; goal: Goal | null; preferences: Preferences; membership: Membership; points: number; portfolio: Portfolio | null; simulations: SimSummary[] }
 export type ChatMessage = { id: number; question: string; answer: string; mode: 'llm' | 'rules' }
 export type BacktestMetrics = {
@@ -31,9 +31,13 @@ export type BacktestMetrics = {
 }
 export type BacktestYear = { year: number; strategy: number | null; voo: number | null; balanced: number | null }
 export type BacktestPoint = { date: string; strategy: number; voo: number; balanced: number }
-export type BacktestRebalance = {
-  date: string; cutoff: string; turnover: number; cost_bps: number; weights: Record<string, number>
-  top: { ticker: string; weight: number }[]; holdings: number; assets_available: number; fallback: string | null
+type BacktestFit = {
+  date: string; cutoff: string; training_start: string; training_observations: number
+  weights: Record<string, number>; fallback: string | null
+}
+export type BacktestRebalance = BacktestFit & {
+  turnover: number; cost_bps: number; top: { ticker: string; weight: number }[]
+  holdings: number; assets_available: number
 }
 export type Backtest = {
   risk_level: number; risk_name: Bilingual; start: string; end: string; requested_start: string; requested_end: string
@@ -41,6 +45,6 @@ export type Backtest = {
   coverage: { assets: number; available_at_last_fit: number; rebalances: number; missing_return_days: number; first: string; last: string }
   metrics: { strategy: BacktestMetrics; voo: BacktestMetrics; balanced: BacktestMetrics }
   yearly: BacktestYear[]; curve: BacktestPoint[]; rebalances: BacktestRebalance[]
-  latest: { date: string; cutoff: string; weights: Record<string, number>; fallback: string | null }
+  latest: BacktestFit
   notes: string[]
 }
