@@ -16,7 +16,7 @@ RISK_LIMITS = {1: (.0, .20, .50, 20), 2: (.10, .40, .35, 10),
                3: (.30, .60, .20, 5), 4: (.50, .80, .10, 2),
                5: (.60, .95, .0, 1)}
 OVERLAPS = (
-    ("VOO", "VTI"), ("VOO", "QQQ"), ("VTI", "QQQ"), ("VTI", "IWM"),
+    ("VOO", "QQQ"),
     ("VXUS", "VWO"), ("VXUS", "VEU"), ("VXUS", "EFA"),
     ("VEU", "VWO"), ("VEU", "EFA"), ("BND", "AGG"),
 )
@@ -37,6 +37,8 @@ class Estimate:
 
 
 def validated_weights(weights):
+    if weights and "VTI" in weights:
+        raise FinanceError("VTI has been retired. Remove it and reallocate its weight before recalculating.")
     if not weights or any(symbol not in ASSETS for symbol in weights):
         raise FinanceError("Use a nonempty allocation of supported assets.")
     if any(not np.isfinite(weight) or weight < 0 for weight in weights.values()):
@@ -125,7 +127,7 @@ def optimize(model, level):
     equity = (equity_min + equity_max) / 2
     non_equity = 1 - equity
     benchmark = (
-        (("VTI", "VOO"), .70 * equity),
+        (("VOO",), .70 * equity),
         (("VXUS", "VEU", "EFA", "VWO"), .30 * equity),
         (("BND", "AGG"), .55 * non_equity),
         (("SGOV", "SHY"), .30 * non_equity),

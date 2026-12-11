@@ -54,14 +54,18 @@ Historical figures, model estimates and hypothetical outcomes appear with distin
 
 ## Data coverage and provenance
 
-The primary refresh source is [Yahoo Finance via yfinance](https://ranaroussi.github.io/yfinance/reference/yfinance.price_history.html). Yahoo returned HTTP 429 during setup on this machine. The delivered cache was imported on **December 11, 2026 (China Standard Time)** from two public archives using their Yahoo-derived observations. The [cache manifest](backend/data/market/manifest.json) records the archive URLs, import time, input checksums, and per-symbol ranges.
+The primary refresh source is [Yahoo Finance via yfinance](https://ranaroussi.github.io/yfinance/reference/yfinance.price_history.html). The delivered cache combines two public Yahoo-derived archives with direct Yahoo Finance chart downloads for VXUS and SGOV. The [cache manifest](backend/data/market/manifest.json) records source URLs, retrieval dates, input checksums and per-symbol coverage.
 
 | Cached symbols | First session | Last session | Source |
 |---|---|---|---|
-| VOO, VTI, QQQ, VWO, TLT, GLD, VNQ, IWM, EFA, VEU, AGG, SHY, IEF, TIP, LQD | 2014-01-02 | 2026-12-09 | [S&P 500 + ETF Historical Dataset](https://github.com/Johnbrick123/sp500-data) |
+| VOO, QQQ, VWO, TLT, GLD, VNQ, IWM, EFA, VEU, AGG, SHY, IEF, TIP, LQD | 2014-01-02 | 2026-12-09 | [S&P 500 + ETF Historical Dataset](https://github.com/Johnbrick123/sp500-data) |
 | BND | 2014-01-02 | 2026-08-20 | [marketdata Yahoo Finance archive](https://github.com/manisahni/marketdata) |
+| VXUS | 2014-01-02 | 2026-12-10 | [Yahoo Finance](https://finance.yahoo.com/quote/VXUS/history/) |
+| SGOV | 2020-06-01 | 2026-12-10 | [Yahoo Finance](https://finance.yahoo.com/quote/SGOV/history/) |
 
-The 16 available ETFs share an estimation cutoff of **2026-08-20**. VXUS and SGOV are in the asset definitions and activate after compatible data is downloaded. The cache stores provider close where available and uses adjusted close for all calculations. BND archive values contain adjusted close only. The two sources use slightly different dividend-adjustment conventions, both designed for total-return estimates. Use the data locally for the course project and review applicable provider terms before redistribution.
+The 17 available ETFs share a latest estimation cutoff of **2026-08-20**, limited by BND. Historical runs require at least 252 observed daily returns for each included fund. The cache stores provider close where available and uses adjusted close for calculations. BND archive values contain adjusted close only. Providers may use slightly different dividend-adjustment conventions. Use the data locally for the course project and review applicable provider terms before redistribution.
+
+VOO represents large US companies. VTI was retired from new allocations. Existing portfolio and replay snapshots retain their recorded holdings. In Portfolio Analysis, expand Fund facts for issuer-reported expenses, benchmarks and dated top holdings for VXUS and SGOV. The snapshots are descriptive and do not enter historical fitting. Sources are [Vanguard's VXUS fact sheet](https://workplace.vanguard.com/assets/corp/fund_communications/pdf_publish/us-products/fact-sheet/F3369.pdf) and the [iShares SGOV fund page](https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf), including its [holdings download](https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf/latest-holdings.csv).
 
 FinPilot uses a static ETF universe, close-to-close data and back-adjusted series. It does not have point-in-time ETF constituents or original historical vendor snapshots. Re-scaling an entire pre-trade window for a later corporate action does not change its return ratios. Independent vendor revisions and survivorship effects remain possible.
 

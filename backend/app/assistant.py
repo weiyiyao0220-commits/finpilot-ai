@@ -9,7 +9,7 @@ log = logging.getLogger(__name__)
 
 TOPICS = [
     (("drawdown", "回撤"), "Maximum drawdown is the largest peak-to-trough decline in an observed period.", "最大回撤是观察期内，组合从某个高点到随后低点的最大跌幅。"),
-    (("overlap", "qqq", "重叠"), "VOO, VTI and QQQ can share major US companies, so owning them together can reinforce the same exposures. FinPilot flags qualitative overlap and shows historical correlation separately.", "VOO、VTI 和 QQQ 可能持有相同的美国大型公司，因此同时持有会叠加某些风险。平台分别展示定性重叠和历史收益相关性。"),
+    (("overlap", "qqq", "重叠"), "VOO and QQQ both hold major US companies. Holding both can increase exposure to those companies. FinPilot also shows historical return correlations.", "VOO 和 QQQ 都持有部分美国大型公司，同时配置会增加对这些公司的敞口。平台也会展示历史收益相关性。"),
     (("bond", "债券"), "Bonds can respond differently to market conditions than stocks. BND holds investment-grade bonds, SGOV holds very short Treasuries, and TLT can swing sharply when interest rates change.", "债券和股票对市场变化的反应可能不同。BND 持有投资级债券，SGOV 持有超短期美国国债，TLT 在利率变动时可能大幅波动。"),
     (("crypto", "options", "futures", "stock", "加密", "期权", "期货", "个股"), "The beginner portfolio uses ETFs and cash. Individual stocks add company-specific risk and research needs. Crypto adds valuation, custody and regulatory uncertainty. Options and futures add leverage, expiration, complex payoffs and possible margin requirements.", "新手组合使用 ETF 和现金。个股带来公司特有风险及研究要求。加密资产存在估值、托管与监管不确定性。期权及期货还涉及杠杆、到期、复杂收益结构及可能的保证金要求。"),
     (("virtual", "real invest", "replay", "模拟", "回放"), "Historical replay uses dividend-adjusted prices as a total-return index. It models fractional index units, zero fees and buy-and-hold. A live order would face execution prices, costs and taxes.", "历史回放使用股息复权价格作为总收益指数，采用小数指数份额、零费用及买入持有假设。真实订单会面临成交价格、费用和税务。"),

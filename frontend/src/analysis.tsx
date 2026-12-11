@@ -71,6 +71,7 @@ export function Analysis() {
         <SectionTitle title={t('Adjust your allocation', '调整资产配置')} text={t('Test a custom mix using weights that add up to 100%. Your original AI proposal stays available.', '自定义组合权重总和须为 100%，原始 AI 组合可随时查看。')}
           action={<Pill variant={clean ? 'green' : 'gold'}>{t('Total', '总权重')} {sum.toFixed(2)}%</Pill>} />
         <div className="weight-list">
+          {'VTI' in draft && <Notice>{t('VTI is retired. Remove it and reassign its weight before saving a new allocation.', 'VTI 已移出候选池。请移除它并重新分配权重，再保存新组合。')}</Notice>}
           {Object.entries(draft).map(([symbol, value]) => <div className="weight-row" key={symbol}>
             <b>{symbol}</b>
             <input type="range" min={0} max={100} step={.1} value={value} aria-label={t(`${symbol} weight slider`, `${symbol} 权重滑块`)} onChange={e => setDraft({ ...draft, [symbol]: Number(e.target.value) })} />
@@ -89,10 +90,21 @@ export function Analysis() {
         <div className="button-row">
           <button className="button secondary" disabled={sum <= 0 || Object.values(draft).some(v => v < 0)} onClick={() => setDraft(Object.fromEntries(Object.entries(draft).map(([symbol, value]) => [symbol, Number((value / sum * 100).toFixed(7))])))}>{t('Normalize Weights', '归一化权重')}</button>
           <button className="button quiet" disabled={pending} onClick={() => void reset()}><RotateCcw size={15} />{t('Reset to AI Recommendation', '恢复 AI 建议')}</button>
-          <button className="button primary" disabled={!clean || pending || Object.values(draft).some(v => v < 0 || v > 100)} onClick={() => void save()}>{t('Recalculate Portfolio', '重新计算组合')}</button>
+          <button className="button primary" disabled={!clean || pending || 'VTI' in draft || Object.values(draft).some(v => v < 0 || v > 100)} onClick={() => void save()}>{t('Recalculate Portfolio', '重新计算组合')}</button>
         </div>
       </section>}
       <PortfolioStats portfolio={chosen} /><AllocationPanel portfolio={chosen} />
+      {assets.some(asset => asset.facts) && <section className="card padded">
+        <SectionTitle title={t('Fund facts', '基金资料')} />
+        {assets.map(({ ticker, name, facts }) => facts && <details key={ticker}>
+          <summary>{ticker} · {name}</summary>
+          <p>{facts.issuer} · {facts.benchmark}</p>
+          <p>{t('Annual expense ratio', '年费率')} {facts.expense_ratio_pct}% · {t('Fund inception', '成立日期')} {facts.inception} · {t('Facts as of', '资料日期')} {facts.as_of}</p>
+          <p>{t('Three largest holdings', '前三大持仓')} · {facts.holdings_as_of}</p>
+          <ul>{facts.top_holdings.map(([holding, weight]) => <li key={holding}>{holding} · {weight}%</li>)}</ul>
+          <a href={facts.source} target="_blank" rel="noreferrer">{t('Issuer disclosure', '发行商披露')}</a>
+        </details>)}
+      </section>}
       <DiagnosticsPanel portfolio={chosen} />
       <ProjectionPanel key={chosen.id} portfolio={chosen} />
       <PortfolioExplanation portfolio={chosen} />

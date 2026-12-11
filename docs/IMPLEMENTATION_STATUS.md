@@ -21,7 +21,7 @@ Verified locally on December 11, 2026, China Standard Time.
 
 ## Constraints and remaining work
 
-- Yahoo direct refresh was rate-limited during verification. Real cached prices cover 16 ETFs from January 2014. BND ends August 20, 2026 and sets the shared cutoff. The other 15 end December 9, 2026. SGOV and VXUS were unavailable in the imported archives.
+- The cache contains 17 ETFs. BND ends August 20, 2026 and sets the shared cutoff. Fourteen other archive series end December 9, 2026. The VXUS and SGOV Yahoo Finance snapshots end December 10, 2026. SGOV begins June 1, 2020.
 - The live LLM endpoint was not tested with credentials. The configurable request contract and timeout fallback were exercised with mocked transport, and the offline mode was exercised in Chromium.
 - The competition is an interactive prototype with example participants, a scores table and a sample reward. It has no competition trading or settlement engine. Mock checkout and brokerage do not perform payments, account openings, or orders.
 - Live observation, holdings-based overlap percentages, sector look-through, advanced stress testing and periodic analysis are future features.

@@ -12,7 +12,6 @@ import pandas as pd
 MARKET_DIR = Path(__file__).resolve().parents[2] / "data" / "market"
 ASSETS = {
     "VOO": ("Vanguard S&P 500 ETF", "us_equity", "US", "Large US companies", "美国大型公司"),
-    "VTI": ("Vanguard Total Stock Market ETF", "us_equity", "US", "Broad US equity market", "美国全市场股票"),
     "QQQ": ("Invesco QQQ Trust", "us_equity", "US", "Nasdaq-100 with a technology tilt", "偏重科技行业的纳斯达克 100 指数"),
     "IWM": ("iShares Russell 2000 ETF", "us_equity", "US", "Small-cap US companies", "美国小盘公司"),
     "VXUS": ("Vanguard Total International Stock ETF", "intl_equity", "ex-US", "Developed and emerging markets outside the US", "美国以外的发达与新兴市场"),
@@ -34,6 +33,25 @@ ASSETS = {
 EQUITY = {"us_equity", "intl_equity", "real_estate"}
 CORE_BONDS = {"core_bond", "short_bond"}
 BONDS = CORE_BONDS | {"intermediate_bond", "inflation_bond", "corporate_bond", "duration_bond"}
+
+# Issuer snapshots for display. Only adjusted price history enters the optimizer.
+FUND_FACTS = {
+    "VXUS": {
+        "issuer": "Vanguard", "benchmark": "FTSE Global All Cap ex US Index",
+        "expense_ratio_pct": 0.05, "inception": "2011-01-26", "as_of": "2026-09-30",
+        "holdings_as_of": "2026-09-30",
+        "top_holdings": [("TSMC", 4.3), ("Samsung Electronics", 2.3), ("SK hynix", 1.7)],
+        "source": "https://workplace.vanguard.com/assets/corp/fund_communications/pdf_publish/us-products/fact-sheet/F3369.pdf",
+    },
+    "SGOV": {
+        "issuer": "iShares", "benchmark": "ICE 0-3 Month US Treasury Securities Index",
+        "expense_ratio_pct": 0.09, "inception": "2020-05-26", "as_of": "2026-12-10",
+        "holdings_as_of": "2026-12-09",
+        "top_holdings": [("US T-Bill 2026-12-22", 9.42), ("US T-Bill 2027-02-02", 8.29),
+                         ("US T-Bill 2026-12-15", 8.24)],
+        "source": "https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf",
+    },
+}
 
 
 class FinanceError(ValueError):
@@ -101,5 +119,6 @@ def data_status():
 def asset_catalog():
     coverage = data_status()["assets"]
     return [{"ticker": s, "name": x[0], "category": x[1], "region": x[2],
-             "description": {"en": x[3], "zh": x[4]}, "available": s == "CASH" or s in coverage}
+             "description": {"en": x[3], "zh": x[4]}, "available": s == "CASH" or s in coverage,
+             "facts": FUND_FACTS.get(s)}
             for s, x in ASSETS.items()]

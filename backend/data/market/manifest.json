@@ -1,6 +1,6 @@
 {
-  "source": "Public historical ETF archives",
-  "downloaded_at": "2026-12-11T03:45:58.516076+00:00",
+  "source": "Public historical ETF archives and Yahoo Finance chart API",
+  "downloaded_at": "2026-12-11T04:40:57.630658+00:00",
   "per_asset": {
     "BND": {
       "source": "Yahoo Finance via the manisahni/marketdata archive",
@@ -60,18 +60,6 @@
       "rows": 3254
     },
     "VOO": {
-      "source": "S&P 500 + ETF Historical Dataset archive",
-      "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
-      "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
-      "upstream_sources": [
-        "yahoo"
-      ],
-      "downloaded_at": "2026-12-10T16:51:21.182304+00:00",
-      "first": "2014-01-02",
-      "last": "2026-12-09",
-      "rows": 3254
-    },
-    "VTI": {
       "source": "S&P 500 + ETF Historical Dataset archive",
       "origin": "https://github.com/Johnbrick123/sp500-data/releases/download/data/prices.parquet",
       "sha256": "39adb66939c13c3885738fcf5ddd4d046a8038317104605a1fcc7bc3f723b4bd",
@@ -190,6 +178,24 @@
       "first": "2014-01-02",
       "last": "2026-12-09",
       "rows": 3254
+    },
+    "VXUS": {
+      "source": "Yahoo Finance chart API",
+      "origin": "https://query1.finance.yahoo.com/v8/finance/chart/VXUS?period1=1388534400&period2=1796947200&interval=1d&events=history&includeAdjustedClose=true",
+      "sha256": "7be799bb26e89ceb956ac55018bda2c9817e9d3586d3d1638f0c65cf64a4b5ac",
+      "downloaded_at": "2026-12-11T04:40:57.630658+00:00",
+      "first": "2014-01-02",
+      "last": "2026-12-10",
+      "rows": 3255
+    },
+    "SGOV": {
+      "source": "Yahoo Finance chart API",
+      "origin": "https://query1.finance.yahoo.com/v8/finance/chart/SGOV?period1=1388534400&period2=1796947200&interval=1d&events=history&includeAdjustedClose=true",
+      "sha256": "10512cdd5882ba43068d6382051d19242ca8ee2a670d3673aecab3b29adeae60",
+      "downloaded_at": "2026-12-11T04:40:57.630658+00:00",
+      "first": "2020-06-01",
+      "last": "2026-12-10",
+      "rows": 1642
     }
   }
 }

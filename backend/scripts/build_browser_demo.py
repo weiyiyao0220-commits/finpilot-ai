@@ -104,6 +104,7 @@ def main():
         "The market snapshot uses normalized historical returns for classroom simulation.\n"
         "Source archives: https://github.com/Johnbrick123/sp500-data and "
         "https://github.com/manisahni/marketdata\n"
+        "Additional daily prices for VXUS and SGOV: Yahoo Finance chart API.\n"
     )
     (dist / ".nojekyll").touch()
     print(f"Standalone website built at {dist}")

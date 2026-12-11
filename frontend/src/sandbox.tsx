@@ -39,7 +39,7 @@ export function Sandbox() {
   const [message, setMessage] = useState('')
   const selectedRun = run?.id === selected ? run : null
   const recommendations = list.filter(item => item.kind === 'recommended')
-  const adjustments = list.filter(item => item.kind === 'adjusted')
+  const adjustments = list.filter(item => item.kind === 'adjusted' && !('VTI' in item.weights))
   useEffect(() => { api<Portfolio[]>('/portfolio/list').then(setList).catch(setError) }, [])
   useEffect(() => { if (!date && market?.end) setDate(initialDate(market.end)) }, [date, market?.end])
   useEffect(() => {

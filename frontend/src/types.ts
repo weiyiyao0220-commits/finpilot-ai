@@ -8,7 +8,11 @@ export type Investment = { amount: number; years: number; objective: string; pre
 export type Risk = { level: number; raw_score: number; raw_level: number; name: Bilingual; capacity: number; tolerance: number; years: number; experience: number; loss_tolerance: number | null; reasons: Bilingual[]; answers: Record<string, number> }
 export type Goal = { status: 'none' | 'reasonable' | 'ambitious' | 'inconsistent'; required_return: number | null; target: number | null; probability: number | null; reasons: string[] }
 export type Question = { id: string; weight: number; text: Bilingual; options: Bilingual[] }
-export type Asset = { ticker: string; name: string; category: string; region: string; description: Bilingual; available: boolean }
+export type FundFacts = {
+  issuer: string; benchmark: string; expense_ratio_pct: number; inception: string; as_of: string
+  holdings_as_of: string; top_holdings: [string, number][]; source: string
+}
+export type Asset = { ticker: string; name: string; category: string; region: string; description: Bilingual; available: boolean; facts?: FundFacts | null }
 export type Allocation = Pick<Asset, 'ticker' | 'name' | 'category' | 'description'> & { weight: number; amount: number }
 export type Diagnostics = { largest: { ticker: string; weight: number }; top_three: number; equity: number; bonds: number; hhi: number; classes: Record<string, number>; regions: Record<string, number>; correlation: (number | null)[][]; correlation_assets: string[]; correlated_pairs: { assets: string[]; correlation: number }[]; overlap: string[][]; compatibility: 'appropriate' | 'review' | 'mismatch'; fits_policy: boolean }
 export type Portfolio = { id: string; original_id: string | null; kind: 'recommended' | 'adjusted'; created: string; risk: Risk; investment: Investment; status?: string; weights: Record<string, number>; amount: number; allocations: Allocation[]; expected_return: number; volatility: number; sharpe: number | null; max_drawdown: number; diagnostics: Diagnostics; as_of: string; data_start: string; data_end: string; observations: number; excluded: string[]; fallback: string | null }
