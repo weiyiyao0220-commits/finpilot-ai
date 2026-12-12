@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Compass, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import { experience, investmentPreferences, money, objectives, pct } from './i18n'
 import { AllocationPanel, GoalPanel, PortfolioExplanation, PortfolioStats } from './portfolio-ui'
@@ -14,6 +14,8 @@ const durationChoices = [['0.5', 'Less than 1 year', '不足 1 年'], ['2', '1�
 export function Advisor() {
   const { t, lang, profile, refresh } = useFin()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const paperMode = params.get('mode') === 'paper'
   const initial = profile!.investment ?? defaultInvestment
   const [form, setForm] = useState({ ...initial, amount: String(initial.amount), years: String(initial.years) })
   const [duration, setDuration] = useState(durationChoices.some(([v]) => Number(v) === initial.years) ? String(initial.years) : 'custom')
@@ -22,10 +24,10 @@ export function Advisor() {
   const [answers, setAnswers] = useState<Record<string, number>>(profile!.risk?.answers ?? {})
   const [questions, setQuestions] = useState<Question[]>([])
   const [index, setIndex] = useState(0)
-  const workingPortfolio = profile!.portfolio?.kind === 'recommended' ? profile!.portfolio : null
+  const workingPortfolio = !paperMode && profile!.portfolio?.kind === 'recommended' ? profile!.portfolio : null
   const [portfolio, setPortfolio] = useState<Portfolio | null>(workingPortfolio)
   const [goal, setGoal] = useState<Goal | null>(profile!.goal)
-  const [step, setStep] = useState(params.get('retake') === '1' ? 0 : profile!.risk ? 2 : 0)
+  const [step, setStep] = useState(paperMode || params.get('retake') === '1' ? 0 : profile!.risk ? 2 : 0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const question = questions[index]
@@ -37,13 +39,13 @@ export function Advisor() {
     return () => stop.abort()
   }, [])
   useEffect(() => {
-    if (params.get('retake') === '1') return
+    if (paperMode || params.get('retake') === '1') return
     if (workingPortfolio || !profile?.risk) return
     api<Portfolio[]>('/portfolio/list').then(list => {
       const latest = list.find(item => item.kind === 'recommended' && item.risk.raw_score === profile.risk?.raw_score && item.investment.amount === profile.investment?.amount && item.risk.years === profile.risk?.years)
       if (latest) setPortfolio(latest)
     }).catch(() => {})
-  }, [params, profile, workingPortfolio])
+  }, [paperMode, params, profile, workingPortfolio])
 
   function infoSubmit(e: FormEvent) {
     e.preventDefault()
@@ -69,6 +71,11 @@ export function Advisor() {
     }
     try {
       await api('/risk/assess', { body: { investment, answers } })
+      if (paperMode) {
+        await refresh()
+        navigate('/sandbox?mode=paper', { replace: true })
+        return
+      }
       setPortfolio(null); setGoal(null); setStep(2); setParams({}, { replace: true })
       await refresh()
       await generate()
@@ -78,7 +85,10 @@ export function Advisor() {
   }
 
   return <>
-    <PageTitle eyebrow={t('PERSONALIZED GUIDANCE', '个性化指导')} title={t('AI Advisor', 'AI 投顾')} subtitle={t('Start with your goals and comfort with risk, then build an allocation you can explore.', '从投资目标与风险承受能力出发，构建可以练习的投资组合。')}
+    <PageTitle eyebrow={t('PERSONALIZED GUIDANCE', '个性化指导')} title={paperMode ? t('Paper Portfolio Risk Assessment', '模拟持仓风险评估') : t('AI Advisor', 'AI 投顾')}
+      subtitle={paperMode
+        ? t('Your risk profile guides a recommendation fitted at your chosen historical date.', '你的风险画像将用于生成所选历史时点的推荐。')
+        : t('Start with your goals and comfort with risk, then build an allocation you can explore.', '从投资目标与风险承受能力出发，构建可以练习的投资组合。')}
       action={step === 2 && <button className="button secondary" type="button" onClick={() => { setStep(0); setError(null) }}><RefreshCw size={16} />{t('Retake Risk Assessment', '重新风险评估')}</button>} />
     <ol className="stepper">{[[t('Investment details', '投资信息'), Compass], [t('Risk assessment', '风险评估'), ShieldCheck], [t('Recommendation', '投资建议'), Sparkles]].map(([label, Component], i) => {
       const Icon = Component as typeof Compass

@@ -10,7 +10,7 @@ from backend.app.finance.portfolio import (RISK_LIMITS, analyze, build_portfolio
                                            estimate, feasible, optimize, recommend, return_statistics)
 from backend.app.finance.projection import check_goal, project
 from backend.app.finance.backtest import run_backtest
-from backend.app.finance.replay import advance_cursor, create_replay, public_replay
+from backend.app.finance.replay import advance_cursor, create_replay, fit_paper_portfolio, public_replay
 from backend.app.finance.risk import DEFINITIONS, assess
 
 
@@ -152,6 +152,30 @@ def test_replay_weights_are_invariant_to_changes_after_training_cutoff():
     assert complete["annualized_return"] is None
     assert advance_cursor(base["records"], 0, "day") == 1
     assert advance_cursor(base["records"], 0, "week") > 1
+
+
+def test_paper_recommendation_and_manual_risk_ignore_every_close_from_entry_onward():
+    quotes = available_series()
+    entry = "2025-10-01"
+    risk = assess(answers(), 5)
+    recommendation, _, _ = fit_paper_portfolio(10000, entry, risk, None, quotes)
+    edited = recommendation["weights"].copy()
+    edited["VOO"] += .05
+    edited["SGOV"] -= .05
+    before = fit_paper_portfolio(10000, entry, risk, edited, quotes)
+    altered = {symbol: prices.copy() for symbol, prices in quotes.items()}
+    for prices in altered.values():
+        tail = prices.loc[entry:]
+        prices.loc[entry:] *= np.linspace(2, 10, len(tail))
+    after = fit_paper_portfolio(10000, entry, risk, edited, altered)
+    assert before == after
+    assert before[0]["as_of"] == before[1]["as_of"] == "2025-09-30"
+
+    base = create_replay(10000, entry, 12, {}, risk, "paper", quotes=quotes, paper_fit=before)
+    changed = create_replay(10000, entry, 12, {}, risk, "paper", quotes=altered, paper_fit=after)
+    assert public_replay(base, 0)["current"]["value"] == pytest.approx(10000)
+    assert len(public_replay(base, 0)["history"]) == 1
+    assert base["records"][-1]["value"] != changed["records"][-1]["value"]
 
 
 def test_backtest_uses_only_pre_rebalance_data():

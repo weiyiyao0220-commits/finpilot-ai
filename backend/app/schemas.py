@@ -83,6 +83,23 @@ class SimulationCreate(Input):
     months: int = Field(ge=1, le=24)
 
 
+class PaperPreview(Input):
+    start: date
+    amount: float = Field(ge=1, le=1e9)
+    weights: dict[str, float] | None = Field(default=None, min_length=1, max_length=len(ASSETS))
+
+
+class PaperOpen(PaperPreview):
+    months: int = Field(ge=1, le=24)
+    basis: str = Field(pattern=r"^[a-f0-9]{64}$")
+    request_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+class PaperObservation(Input):
+    date: date
+    revision: int = Field(ge=0)
+
+
 class Advance(Input):
     step: Literal["day", "week", "month"]
     revision: int = Field(ge=0)

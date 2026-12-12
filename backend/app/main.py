@@ -1,6 +1,8 @@
 """FinPilot API for the local application and the hosted course demo."""
 from contextlib import asynccontextmanager
 from datetime import timedelta
+import hashlib
+import json
 import logging
 import os
 from pathlib import Path
@@ -15,10 +17,10 @@ from fastapi.responses import JSONResponse
 
 from . import assistant, commercial as shop, db, schemas as forms
 from .finance.backtest import run_backtest
-from .finance.market import FinanceError, asset_catalog, data_status
+from .finance.market import FinanceError, asset_catalog, available_series, data_status
 from .finance.portfolio import analyze, recommend
 from .finance.projection import check_goal, project
-from .finance.replay import advance_cursor, create_replay, public_replay
+from .finance.replay import advance_cursor, create_replay, fit_paper_portfolio, observe_cursor, public_replay
 from .finance.risk import assess, questions
 
 if sys.platform != "emscripten":
@@ -160,7 +162,7 @@ def simulation_summaries(conn, user):
         current = data["records"][row["cursor"]]
         summaries.append({"id": row["id"], "start": data["start"], "complete": bool(row["complete"]),
                           "progress": row["cursor"] / (len(data["records"]) - 1), "current": current,
-                          "amount": data["amount"]})
+                          "amount": data["amount"], "source": data["source"]})
     return summaries
 
 
@@ -387,6 +389,63 @@ def check_simulation_limit(conn, user):
         raise HTTPException(409, f"Your plan allows {limit} active replay(s). Finish one before starting another.")
 
 
+def paper_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def paper_preview(form, profile, quotes):
+    fit = fit_paper_portfolio(form.amount, form.start, profile["risk"], form.weights, quotes)
+    recommendation, portfolio, execution = fit
+    basis = paper_digest({
+        "start": form.start.isoformat(), "execution": execution, "investment": profile["investment"],
+        "risk": profile["risk"], "recommendation": recommendation, "portfolio": portfolio,
+    })
+    return fit, basis
+
+
+@app.post("/api/simulation/paper/preview")
+def simulation_paper_preview(form: forms.PaperPreview, user=Depends(authenticated)):
+    with db.database() as conn:
+        profile = require_profile(conn, user)
+    (recommendation, portfolio, execution), basis = paper_preview(form, profile, available_series())
+    return {"recommendation": recommendation, "portfolio": portfolio, "execution": execution, "basis": basis}
+
+
+@app.post("/api/simulation/paper/open", status_code=201)
+def simulation_paper_open(form: forms.PaperOpen, user=Depends(authenticated)):
+    request_digest = paper_digest(form.model_dump(mode="json"))
+    with db.database() as conn:
+        existing = conn.execute("SELECT * FROM simulations WHERE id=? AND user_id=?",
+                                (form.request_id, user)).fetchone()
+        if existing:
+            if db.decode(existing["data"]).get("request_digest") != request_digest:
+                raise HTTPException(409, "This paper portfolio has already been opened.")
+            return format_simulation(existing)
+        check_simulation_limit(conn, user)
+        profile = require_profile(conn, user)
+    quotes = available_series()
+    fit, basis = paper_preview(form, profile, quotes)
+    if basis != form.basis:
+        raise HTTPException(409, "The portfolio preview changed. Review the allocation again before opening it.")
+    replay = create_replay(form.amount, form.start, form.months, profile["investment"], profile["risk"],
+                           "paper", quotes=quotes, paper_fit=fit)
+    replay["request_digest"] = request_digest
+    with db.database(True) as conn:
+        existing = conn.execute("SELECT * FROM simulations WHERE id=?", (form.request_id,)).fetchone()
+        if existing:
+            if existing["user_id"] == user and db.decode(existing["data"]).get("request_digest") == request_digest:
+                return format_simulation(existing)
+            raise HTTPException(409, "This paper portfolio has already been opened.")
+        current = require_profile(conn, user)
+        if any(current[key] != profile[key] for key in ("investment", "risk")):
+            raise HTTPException(409, "Your risk profile changed. Review the allocation again.")
+        check_simulation_limit(conn, user)
+        stamp = db.timestamp()
+        conn.execute("INSERT INTO simulations (id,user_id,data,created,updated) VALUES (?,?,?,?,?)",
+                     (form.request_id, user, db.encode(replay), stamp, stamp))
+        return format_simulation(simulation_row(conn, user, form.request_id))
+
+
 @app.post("/api/simulation/create", status_code=201)
 def simulation_create(form: forms.SimulationCreate, user=Depends(authenticated)):
     with db.database() as conn:
@@ -416,23 +475,48 @@ def simulation_detail(sid: str, user=Depends(authenticated)):
         return format_simulation(simulation_row(conn, user, sid))
 
 
+def save_simulation_cursor(conn, row, cursor, session_count):
+    conn.execute("UPDATE simulations SET cursor=?,complete=?,revision=revision+1,updated=? WHERE id=?",
+                 (cursor, int(cursor == session_count - 1), db.timestamp(), row["id"]))
+    return format_simulation(simulation_row(conn, row["user_id"], row["id"]))
+
+
 @app.post("/api/simulation/{sid}/advance")
 def simulation_advance(sid: str, form: forms.Advance, user=Depends(authenticated)):
     with db.database(True) as conn:
         row = simulation_row(conn, user, sid)
         if row["complete"] or row["revision"] != form.revision:
             return format_simulation(row)
-        records = db.decode(row["data"])["records"]
+        data = db.decode(row["data"])
+        if data["source"] == "paper":
+            raise HTTPException(409, "Choose a visit date to view this paper portfolio.")
+        records = data["records"]
         cursor = advance_cursor(records, row["cursor"], form.step)
-        conn.execute("UPDATE simulations SET cursor=?,complete=?,revision=revision+1,updated=? WHERE id=?",
-                     (cursor, int(cursor == len(records) - 1), db.timestamp(), sid))
-        return format_simulation(simulation_row(conn, user, sid))
+        return save_simulation_cursor(conn, row, cursor, len(records))
+
+
+@app.post("/api/simulation/{sid}/observe")
+def simulation_observe(sid: str, form: forms.PaperObservation, user=Depends(authenticated)):
+    with db.database(True) as conn:
+        row = simulation_row(conn, user, sid)
+        data = db.decode(row["data"])
+        if data["source"] != "paper":
+            raise HTTPException(409, "This feature is available for saved paper portfolios.")
+        if row["revision"] != form.revision:
+            return format_simulation(row)
+        records = data["records"]
+        cursor = observe_cursor(records, row["cursor"], form.date, data["scheduled_end"])
+        if cursor == row["cursor"]:
+            return format_simulation(row)
+        return save_simulation_cursor(conn, row, cursor, len(records))
 
 
 @app.post("/api/simulation/{sid}/restart")
 def simulation_restart(sid: str, user=Depends(authenticated)):
     with db.database(True) as conn:
         row = simulation_row(conn, user, sid)
+        if db.decode(row["data"])["source"] == "paper":
+            raise HTTPException(409, "Open a new paper portfolio to make another allocation decision.")
         if row["complete"]:
             check_simulation_limit(conn, user)
             # Preserve completed observations and create a new run from the same snapshot.

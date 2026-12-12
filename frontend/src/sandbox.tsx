@@ -1,9 +1,10 @@
 import { ArrowRight, CalendarDays, ChartNoAxesCombined, ChevronRight, FlaskConical, Pause, Play, RefreshCw, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import { Donut, HistoryChart } from './charts'
 import { money, number, pct, prettyDate } from './i18n'
+import { PaperPortfolioSetup } from './paper-portfolio'
 import { useFin } from './state'
 import type { Portfolio, Review, Simulation } from './types'
 import { Empty, ErrorNotice, Modal, Notice, PageTitle, Pill, RouteButton, SectionTitle, Stat } from './ui'
@@ -18,18 +19,21 @@ function initialDate(end: string | null | undefined) {
 
 export function Sandbox() {
   const { t, lang, profile, market, refresh } = useFin()
+  const [params, setParams] = useSearchParams()
   const { risk, portfolio, simulations, membership } = profile!
   const [list, setList] = useState<Portfolio[]>([])
   const [selected, setSelected] = useState(simulations[0]?.id ?? '')
   const [run, setRun] = useState<Simulation | null>(null)
   const [review, setReview] = useState<Review | null>(null)
   const [create, setCreate] = useState(!simulations.length)
+  const [paperSetup, setPaperSetup] = useState(params.get('mode') === 'paper')
+  const [visitDate, setVisitDate] = useState('')
   const [source, setSource] = useState('historical')
   const [amount, setAmount] = useState(String(portfolio?.amount ?? 10000))
   const [period, setPeriod] = useState('6')
   const [custom, setCustom] = useState('9')
   const [date, setDate] = useState(() => initialDate(market?.end))
-  const [chart, setChart] = useState<'value' | 'return' | 'drawdown'>('value')
+  const [chart, setChart] = useState<'value' | 'return' | 'drawdown'>(simulations[0]?.source === 'paper' ? 'return' : 'value')
   const [busy, setBusy] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [restartModal, setRestartModal] = useState(false)
@@ -38,8 +42,18 @@ export function Sandbox() {
   const [error, setError] = useState<unknown>(null)
   const [message, setMessage] = useState('')
   const selectedRun = run?.id === selected ? run : null
+  const paperPosition = selectedRun?.source === 'paper'
+  const waitingForVisit = paperPosition && selectedRun?.cursor === 0
+  const profit = selectedRun ? (selectedRun.profit_loss > 0 ? '+' : '') + money(selectedRun.profit_loss) : ''
+  const benchmarkReturn = selectedRun ? pct(selectedRun.current.benchmark_return, true, 2) : ''
   const recommendations = list.filter(item => item.kind === 'recommended')
   const adjustments = list.filter(item => item.kind === 'adjusted')
+  useEffect(() => {
+    if (params.get('mode') !== 'paper') return
+    const rest = new URLSearchParams(params)
+    rest.delete('mode')
+    setParams(rest, { replace: true })
+  }, [params, setParams])
   useEffect(() => { api<Portfolio[]>('/portfolio/list').then(setList).catch(setError) }, [])
   useEffect(() => { if (!date && market?.end) setDate(initialDate(market.end)) }, [date, market?.end])
   useEffect(() => {
@@ -83,6 +97,18 @@ export function Sandbox() {
       await refresh()
     })
   }
+  async function visit(e: FormEvent) {
+    e.preventDefault()
+    if (!selectedRun || !paperPosition) return
+    await act(async () => {
+      const result = await api<Simulation>(`/simulation/${selectedRun.id}/observe`, {
+        body: { date: visitDate || selectedRun.scheduled_end, revision: selectedRun.revision },
+      })
+      setRun(result)
+      setChart('return')
+      await refresh()
+    })
+  }
   async function restart() {
     if (!selectedRun) return
     await act(async () => {
@@ -110,11 +136,24 @@ export function Sandbox() {
   }
   const latestRecommendation = latest ?? recommendations[0]
   return <>
-    <PageTitle eyebrow={t('TRY BEFORE YOU INVEST', '先练习，再投资')} title={t('Investment Sandbox', '投资沙盒')} subtitle={t('Use virtual dollars to replay a past market period and see how a portfolio behaves.', '使用虚拟美元回放历史行情，观察投资组合的实际变化。')}
-      action={risk && selectedRun && <button className="button primary" onClick={() => setCreate(!create)}>{create ? t('Close setup', '关闭设置') : t('New Replay', '创建回放')}<ArrowRight size={16} /></button>} />
+    <PageTitle eyebrow={t('TRY BEFORE YOU INVEST', '先练习，再投资')} title={t('Investment Sandbox', '投资沙盒')} subtitle={t('Open a paper portfolio at a past date and revisit it as the market unfolds.', '在历史时点建立模拟持仓，并回访查看它如何随行情变化。')}
+      action={risk && <div className="button-row">
+        <button className="button secondary" onClick={() => { setPaperSetup(false); setCreate(paperSetup || !create) }}>{create && !paperSetup ? t('Close setup', '关闭设置') : t('New Replay', '创建回放')}</button>
+        <button className="button primary" onClick={() => { setPlaying(false); setCreate(false); setPaperSetup(true) }} disabled={paperSetup}>{t('Start Paper Portfolio', '建立模拟持仓')}<ArrowRight size={16} /></button>
+      </div>} />
     <ErrorNotice error={error} />
-    {!risk ? <Empty icon={FlaskConical} title={t('Start with your risk profile', '先了解你的风险画像')} text={t('Complete the assessment to fit a portfolio using only data available before your replay begins.', '完成评估后，系统仅使用回放开始前可获得的数据构建投资组合。')} to="/advisor" action={t('Start Risk Assessment', '开始风险评估')} /> : <>
-      {create && <section className="card padded">
+    {!risk ? <Empty icon={FlaskConical} title={t('Start with your risk profile', '先了解你的风险画像')} text={t('Complete the assessment to fit a portfolio using only data available before your virtual purchase.', '完成测评后，系统仅使用虚拟建仓前可获得的数据构建组合。')} to="/advisor?mode=paper" action={t('Start Risk Assessment', '开始风险评估')} /> : <>
+      {paperSetup && <PaperPortfolioSetup onClose={() => setPaperSetup(false)} onOpen={position => {
+        setSelected(position.id)
+        setRun(position)
+        setReview(null)
+        setVisitDate('')
+        setChart('value')
+        setCreate(false)
+        setPaperSetup(false)
+        void refresh().catch(setError)
+      }} />}
+      {create && !paperSetup && <section className="card padded">
         <SectionTitle title={t('Create a historical replay', '创建历史回放')} text={t(`Use historical closes. Your plan supports ${membership.simulation_limit} active replay(s).`, `使用历史收盘数据。你的方案支持 ${membership.simulation_limit} 个活跃回放。`)} />
         <form className="stack" onSubmit={makeRun}>
           <div className="form-grid">
@@ -133,36 +172,64 @@ export function Sandbox() {
           <div className="button-row"><button className="button primary" disabled={busy || !market?.end}>{busy ? t('Preparing replay…', '正在准备回放…') : t('Create Replay', '创建回放')}<ArrowRight size={16} /></button></div>
         </form>
       </section>}
-      {!!simulations.length && <div className="inline-toolbar">
-        <label>{t('Saved replays', '已保存的回放')}<select value={selected} onChange={e => { setPlaying(false); setReview(null); setMessage(''); setSelected(e.target.value) }}>{simulations.map(sim => <option key={sim.id} value={sim.id}>{sim.start} · {money(sim.amount)} · {sim.complete ? t('Complete', '已完成') : t('In progress', '进行中')} · {sim.id.slice(-5)}</option>)}</select></label>
-        <Pill variant="green">{t('Historical replay', '历史回放')}</Pill>
+      {!!simulations.length && !paperSetup && <div className="inline-toolbar">
+        <label>{t('Saved sandbox portfolios', '已保存的模拟账户')}<select value={selected} onChange={e => {
+          const next = e.target.value
+          setPlaying(false); setReview(null); setMessage(''); setVisitDate(''); setSelected(next)
+          setChart(simulations.find(sim => sim.id === next)?.source === 'paper' ? 'return' : 'value')
+        }}>{simulations.map(sim => <option key={sim.id} value={sim.id}>
+          {sim.source === 'paper' ? t('Paper portfolio', '模拟持仓') + ' · ' : ''}{sim.start} · {money(sim.amount)} · {sim.complete ? t('Complete', '已完成') : t('In progress', '进行中')} · {sim.id.slice(-5)}
+        </option>)}</select></label>
+        <Pill variant="green">{paperPosition ? t('Paper portfolio · historical scenario', '模拟持仓 · 历史情景') : t('Historical replay', '历史回放')}</Pill>
       </div>}
-      {selectedRun && <div className="stack">
+      {selectedRun && !paperSetup && <div className="stack">
+        {paperPosition && <section className="card padded stack">
+          <SectionTitle title={waitingForVisit ? t('Virtual positions opened', '已建立虚拟持仓') : t('Saved paper portfolio', '已保存的模拟持仓')}
+            text={t(`Opened ${selectedRun.start} · market data for the allocation through ${selectedRun.portfolio.as_of}`,
+              `建仓日 ${selectedRun.start} · 配置所用行情截至 ${selectedRun.portfolio.as_of}`)} />
+          {waitingForVisit && <Notice>{t('Your ETF positions are saved. Choose a later visit date to see how they performed.',
+            '你的 ETF 持仓已保存。选择更晚的回访日期，查看这笔持仓的实际表现。')}</Notice>}
+          {!selectedRun.complete && <form className="inline-toolbar" onSubmit={e => void visit(e)}>
+            <label>{t('Visit date', '回访日期')}
+              <input type="date" required value={visitDate || selectedRun.scheduled_end}
+                min={selectedRun.current.date} max={selectedRun.scheduled_end} disabled={busy}
+                onChange={e => setVisitDate(e.target.value)} />
+            </label>
+            <button className="button primary" disabled={busy}>{t('Revisit Portfolio', '回访持仓')}<ArrowRight size={16} /></button>
+          </form>}
+        </section>}
         <div className="stat-grid four">
           <Stat icon={Wallet} label={t('Current portfolio value', '当前组合价值')} value={money(selectedRun.current.value)} detail={t(`Initial ${money(selectedRun.amount)}`, `初始金额 ${money(selectedRun.amount)}`)} />
-          <Stat icon={ChartNoAxesCombined} label={t('Total return', '累计收益率')} value={pct(selectedRun.current.return, true, 2)} trend={selectedRun.current.return} detail={t(`${selectedRun.profit_loss > 0 ? '+' : ''}${money(selectedRun.profit_loss)} total P/L`, `累计盈亏 ${selectedRun.profit_loss > 0 ? '+' : ''}${money(selectedRun.profit_loss)}`)} />
-          <Stat icon={ShieldCheck} label={t('Maximum drawdown', '最大回撤')} value={pct(selectedRun.max_drawdown)} detail={t('Largest observed decline', '观察期内最大高点至低点跌幅')} />
-          <Stat icon={CalendarDays} label={t('Replay date', '当前回放日期')} value={prettyDate(selectedRun.current.date, lang, true)} detail={t(`${selectedRun.total_sessions - selectedRun.cursor} trading sessions remaining`, `剩余 ${selectedRun.total_sessions - selectedRun.cursor} 个交易日`)} />
+          <Stat icon={ChartNoAxesCombined} label={t('Total return', '累计收益率')} value={waitingForVisit ? '—' : pct(selectedRun.current.return, true, 2)}
+            trend={waitingForVisit ? undefined : selectedRun.current.return}
+            detail={waitingForVisit ? t('Available after a later visit', '回访后查看') : paperPosition
+              ? t(`${profit} P/L · VOO ${benchmarkReturn}`, `盈亏 ${profit} · VOO ${benchmarkReturn}`)
+              : t(`${profit} total P/L`, `累计盈亏 ${profit}`)} />
+          <Stat icon={ShieldCheck} label={t('Maximum drawdown', '最大回撤')} value={waitingForVisit ? '—' : pct(selectedRun.max_drawdown, false, paperPosition ? 2 : 1)}
+            detail={paperPosition && !waitingForVisit ? t(`VOO: ${pct(selectedRun.benchmark_max_drawdown, false, 2)}`, `VOO：${pct(selectedRun.benchmark_max_drawdown, false, 2)}`)
+              : t('Largest observed decline', '观察期内最大高点至低点跌幅')} />
+          <Stat icon={CalendarDays} label={paperPosition ? t('Observed through', '观察截至') : t('Replay date', '当前回放日期')} value={prettyDate(selectedRun.current.date, lang, !paperPosition)} detail={t(`${selectedRun.total_sessions - selectedRun.cursor} trading sessions remaining`, `剩余 ${selectedRun.total_sessions - selectedRun.cursor} 个交易日`)} />
         </div>
-        <section className="card padded">
+        {!waitingForVisit && <section className="card padded">
           <SectionTitle title={t('Replay performance', '回放表现')} text={t(`Executed ${selectedRun.start} · training cutoff ${selectedRun.portfolio.as_of} · zero modeled fees`, `建仓日 ${selectedRun.start} · 训练截止 ${selectedRun.portfolio.as_of} · 模拟费用为零`)}
             action={<Pill variant={selectedRun.complete ? 'green' : 'neutral'}>{selectedRun.complete ? t('Completed', '已完成') : t('In progress', '进行中')}</Pill>} />
           <div className="replay-bar"><progress aria-label={t('Replay progress', '回放进度')} value={selectedRun.cursor} max={selectedRun.total_sessions} /><span>{pct(selectedRun.cursor / selectedRun.total_sessions, false, 0)}</span></div>
           <div className="toolbar-wrap">
-            <div className="button-row">
+            {!paperPosition && <div className="button-row">
               <button className="button primary" disabled={busy || selectedRun.complete} onClick={() => setPlaying(!playing)}>{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? t('Pause', '暂停') : t('Play', '播放')}</button>
               <button className="button secondary" disabled={playing || busy || selectedRun.complete} onClick={() => void advance('day')}>{t('Next Trading Day', '下个交易日')}</button>
               <button className="button secondary" disabled={playing || busy || selectedRun.complete} onClick={() => void advance('week')}>{t('Next Week', '下一周')}</button>
               <button className="button secondary" disabled={playing || busy || selectedRun.complete} onClick={() => void advance('month')}>{t('Next Month', '下个月')}</button>
               <button className="button quiet" disabled={busy} onClick={() => { setPlaying(false); setRestartModal(true) }}><RefreshCw size={15} />{t('Restart Simulation', '重启模拟')}</button>
-            </div>
+            </div>}
             <div className="segmented" aria-label={t('Chart type', '图表类型')}>{([['value', 'Value', '市值'], ['return', 'Return', '收益'], ['drawdown', 'Drawdown', '回撤']] as const).map(([id,en,zh]) => <button key={id} className={chart === id ? 'active' : ''} aria-pressed={chart === id} onClick={() => setChart(id)}>{t(en, zh)}</button>)}</div>
           </div>
           <HistoryChart data={selectedRun.history} kind={chart} />
           <p className="fine-print">{t('Portfolio and VOO use the same window and total-return close convention. Dividend-adjusted prices form an index for this replay. Fractional index units are educational holdings.', '组合与 VOO 使用同一时间区间和总收益收盘口径。回放以股息复权价格构建指数，小数指数份额仅用于投资教育。')}</p>
-        </section>
+        </section>}
         <section className="card padded">
-          <SectionTitle title={t('Original Trial Portfolio', '原始模拟组合')} text={t('Saved allocation and virtual positions as of the current replay session', '原始配置及当前回放日的虚拟持仓')} />
+          <SectionTitle title={paperPosition ? t('Saved virtual holdings', '已保存的虚拟持仓') : t('Original Trial Portfolio', '原始模拟组合')}
+            text={t('Saved allocation and virtual positions as of the current observation', '已保存的配置及当前观察日的虚拟持仓')} />
           {selectedRun.portfolio.status === 'historical_user_weights' && <Notice variant="warning">{t('Manual-weight replay. Hindsight may affect the allocation you chose.', '手动权重回放。配置选择可能受到事后信息影响。')}</Notice>}
           <div className="allocation-layout">
             <Donut allocations={selectedRun.portfolio.allocations} compact />
@@ -176,7 +243,7 @@ export function Sandbox() {
           {message && <Notice variant="success">{message}</Notice>}
           {review && <ReviewPanel review={review} />}
         </section>}
-        <section className="card padded">
+        {!paperPosition && <section className="card padded">
           <SectionTitle title={t('Original trial & latest recommendation', '原始模拟与最新建议')} text={t('Review historical observations and today’s model estimates in their own context.', '分别查看已观察历史表现及最新模型估计。')} />
           <div className="split-grid">
             <div className="inset"><small>{t('ORIGINAL TRIAL · OBSERVED', '原始模拟 · 已观察')}</small><h3>{pct(selectedRun.current.return, true, 2)} {t('total return', '累计收益')}</h3><p>{selectedRun.start} – {selectedRun.current.date}</p><p>{selectedRun.portfolio.allocations.map(a => `${a.ticker} ${pct(a.weight)}`).join(' · ')}</p></div>
@@ -188,7 +255,7 @@ export function Sandbox() {
             <button className="button quiet" onClick={() => { setCreate(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t('Continue Virtual Investing', '继续虚拟投资')}</button>
             <Link className="button quiet" to={`/assistant?simulation=${selectedRun.id}`}><Sparkles size={15} />{t('Ask AI About This Replay', '询问 AI 关于此回放')}</Link>
           </div>
-        </section>
+        </section>}
       </div>}
       {membership.tier === 'Pro' && simulations.length > 1 && <section className="card padded">
         <SectionTitle title={t('Compare saved replays', '比较已保存的回放')} text={t('Each return covers the dates shown on its row.', '每项收益均对应所在行的观察日期。')} />

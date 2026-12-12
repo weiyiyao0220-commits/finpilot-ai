@@ -31,6 +31,53 @@ def load_recommendation(client):
     return response.json()["portfolio"]
 
 
+def test_paper_portfolio_fits_at_entry_and_revisits_the_same_position(client):
+    client.post("/api/auth/guest")
+    client.post("/api/risk/assess", json={"investment": INVESTMENT, "answers": ANSWERS}).raise_for_status()
+    setup = {"amount": 10000, "start": "2025-10-01"}
+    preview = client.post("/api/simulation/paper/preview", json=setup).json()
+    assert preview["execution"] == "2025-10-01"
+    assert preview["portfolio"]["as_of"] == "2025-09-30"
+    weights = preview["portfolio"]["weights"]
+    weights["VOO"] += .05
+    weights["SGOV"] -= .05
+    adjusted = client.post("/api/simulation/paper/preview", json={**setup, "weights": weights})
+    adjusted.raise_for_status()
+    fit = adjusted.json()
+    assert fit["recommendation"]["data_start"] == fit["portfolio"]["data_start"]
+    assert fit["recommendation"]["data_end"] == fit["portfolio"]["data_end"] == "2025-09-30"
+    assert fit["portfolio"]["volatility"] > fit["recommendation"]["volatility"]
+
+    request = {**setup, "weights": weights, "months": 12, "basis": fit["basis"], "request_id": "a" * 32}
+    assert client.post("/api/simulation/paper/open", json={**request, "basis": preview["basis"]}).status_code == 409
+    assert client.get("/api/simulation/list").json() == []
+    response = client.post("/api/simulation/paper/open", json=request)
+    assert response.status_code == 201, response.text
+    opened = response.json()
+    assert opened["source"] == "paper"
+    assert opened["current"]["value"] == pytest.approx(10000)
+    assert len(opened["history"]) == 1
+    assert opened["original_reference"]["weights"]["VOO"] == pytest.approx(weights["VOO"] - .05)
+    assert client.post("/api/simulation/paper/open", json=request).json()["id"] == opened["id"]
+    assert len(client.get("/api/simulation/list").json()) == 1
+    assert "request_digest" not in opened
+
+    url = "/api/simulation/" + opened["id"]
+    assert client.post(url + "/observe", json={"date": "2026-10-02", "revision": 0}).status_code == 422
+    assert client.post(url + "/advance", json={"step": "month", "revision": 0}).status_code == 409
+    assert client.get(url).json()["current"]["date"] == "2025-10-01"
+    observed = client.post(url + "/observe", json={"date": "2026-10-01", "revision": 0})
+    observed.raise_for_status()
+    closed = observed.json()
+    assert closed["complete"]
+    assert closed["current"]["date"] == "2026-10-01"
+    assert closed["current"]["return"] == pytest.approx(.1634, abs=.0002)
+    assert closed["current"]["benchmark_return"] == pytest.approx(.1561, abs=.0002)
+    assert closed["max_drawdown"] == pytest.approx(.1362, abs=.0002)
+    assert [holding["units"] for holding in opened["holdings"]] == [holding["units"] for holding in closed["holdings"]]
+    assert client.get(url).json() == closed
+
+
 def test_guest_registration_signin_and_ownership(client):
     assert client.get("/api/profile").json() == {"user": None}
     assert client.post("/api/auth/guest").status_code == 201

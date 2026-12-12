@@ -24,7 +24,12 @@ export function Dashboard() {
       <Pill variant={market?.end && !market.stale ? 'green' : 'neutral'}><i className="status-dot" />{market?.end ? (market.stale ? t('Historical data snapshot', '历史行情快照') : t('Market cache ready', '行情缓存就绪')) : t('Market cache unavailable', '暂无行情缓存')}</Pill>
     </div>
     {!risk && <section className="dashboard-hero">
-      <div className="dashboard-hero-copy"><div className="dashboard-hero-icon"><Compass size={23} /></div><h2>{t('Discover Your Investment Profile', '探索你的投资画像')}</h2><p>{t('Answer nine questions about your goals and comfort with risk. FinPilot will use your answers to build an ETF portfolio you can practice with.', '回答九道关于目标和风险承受能力的问题。FinPilot 将据此构建一个可用于模拟练习的 ETF 组合。')}</p><RouteButton to="/advisor">{t('Start Risk Assessment', '开始风险评估')}</RouteButton></div>
+      <div className="dashboard-hero-copy"><div className="dashboard-hero-icon"><Compass size={23} /></div><h2>{t('Discover Your Investment Profile', '探索你的投资画像')}</h2><p>{t('Answer nine questions about your goals and comfort with risk. FinPilot will use your answers to build an ETF portfolio you can practice with.', '回答九道关于目标和风险承受能力的问题。FinPilot 将据此构建一个可用于模拟练习的 ETF 组合。')}</p>
+        <div className="button-row">
+          <RouteButton to="/advisor">{t('Start Risk Assessment', '开始风险评估')}</RouteButton>
+          <RouteButton to="/advisor?mode=paper" variant="secondary">{t('Practice With a Paper Portfolio', '练习模拟持仓')}</RouteButton>
+        </div>
+      </div>
       <div className="dashboard-orbit" aria-hidden><span /><span /><span /><Compass size={112} strokeWidth={.7} /></div>
     </section>}
     {risk && !portfolio && <div className="card padded"><SectionTitle title={t('Your profile is ready', '风险画像已就绪')} text={t('Generate your first ETF portfolio to see allocations and risk estimates.', '生成首个 ETF 组合，查看资产配置与风险估计。')} /><RouteButton to="/advisor">{t('Continue to AI Advisor', '继续使用 AI 投顾')}</RouteButton></div>}

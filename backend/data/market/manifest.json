@@ -258,16 +258,17 @@
       "name": "United States Oil Fund"
     },
     "SLV": {
-      "source": "Yahoo Finance via the manisahni/marketdata archive",
+      "source": "Yahoo Finance via the manisahni/marketdata archive; ChartExchange close for 2026-08-21–2026-10-01",
       "origin": "https://raw.githubusercontent.com/manisahni/marketdata/main/daily_adjclose_wide.csv",
-      "sha256": "1e53f0d0f763b1916a79d983c8d54c5ada632e17807046dd8aa981283ee9e38c",
-      "downloaded_at": "2026-12-11T05:30:33.344888+00:00",
+      "sha256": "e8442b4612e2cd6d1146480f74b69097f3fd1d06757d4d8499327168c8a64c2e",
+      "downloaded_at": "2026-12-12T10:39:58.613452+00:00",
       "first": "2014-01-02",
-      "last": "2026-08-20",
-      "rows": 3177,
+      "last": "2026-10-01",
+      "rows": 3206,
       "instrument": "ETF",
       "exposure": "Silver bullion",
-      "name": "iShares Silver Trust"
+      "name": "iShares Silver Trust",
+      "extension_origin": "https://chartexchange.com/symbol/nyse-slv/historical/"
     },
     "BNDX": {
       "source": "Yahoo Finance via the manisahni/marketdata archive",
