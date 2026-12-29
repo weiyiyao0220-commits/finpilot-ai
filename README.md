@@ -1,19 +1,22 @@
 # FinPilot AI
 
-*Try Before You Invest.*
+**FinPilot AI helps first-time investors build an ETF portfolio, adjust its weights and see how their choices would have played out in past markets using virtual money.**
 
-FinPilot AI is a local university FinTech prototype for first-time investors. It turns an investment goal and a nine-question assessment into an ETF allocation that users can inspect, adjust, and practice with using virtual money. The demo also includes a walk-forward, out-of-sample validation page that fits a strategy on past data and tests it only on later, unseen sessions.
+FinPilot AI 是面向投资新手的 ETF 投资练习平台。用户设定目标、完成风险问卷后，可以调整推荐组合的权重，用虚拟资金回放历史行情，查看收益和最大回撤。
+
+[**Try the live demo · 在线体验**](https://weiyiyao0220-commits.github.io/finpilot-demo/) · [Run locally](#run-locally) · [中文使用指南](GROUP_GUIDE.md) · [Financial methodology](#financial-methodology)
+
+### Try a portfolio decision
+
+1. Select **Continue as Guest**. In **AI Advisor**, enter your investment goal and time horizon, then answer nine questions about risk. A constrained mean–variance model calculates the initial ETF weights.
+2. In **Portfolio Analysis**, adjust the weights and recalculate to see how estimated volatility and concentration change. For example, if your mix includes SGOV and VOO, try moving 5 percentage points from short-term Treasury bills (SGOV) to U.S. stocks (VOO).
+3. In **Investment Sandbox**, replay each mix over the same historical period. Compare the ending balances and the largest drop from a previous peak.
+
+To test a strategy across multiple periods, open **Strategy Validation**. Each rebalance uses earlier data to set weights, then measures performance on later trading days against VOO and a 60/40 stock–bond portfolio. You can vary the training window, rebalancing frequency and transaction costs.
+
+The browser demo uses rule-based explanations. The full-stack app (React, TypeScript, FastAPI and SQLite) supports an optional language model to explain the calculations.
 
 ![FinPilot AI strategy validation](docs/screenshots/validation.png)
-
-### What it does
-
-- **Risk assessment** — nine weighted questions produce a C1–C5 risk band with explicit loss and horizon caps.
-- **AI-style recommendation** — a constrained mean-variance optimizer builds an ETF portfolio with concentration, overlap and correlation checks.
-- **AI explanation** — the assistant explains allocation logic, risk metrics and replay outcomes; it falls back to a labeled rule engine when no LLM key is configured.
-- **Historical replay** — train on data before a chosen date, then step through the next sessions with virtual money.
-- **Out-of-sample validation** — walk-forward fitting with 2/3/5-year training windows, 3/6/12-month rebalancing, transaction costs, and VOO / 60-40 benchmarks.
-- **Commercial prototype** — membership tiers, replay limits, FinPoints, rewards, challenge and brokerage previews.
 
 ## Run locally
 
@@ -95,7 +98,7 @@ start.sh / start.bat      macOS/Linux and Windows launchers
 1. Open the welcome page and select **Continue as Guest** or create a local account.
 2. Start **AI Advisor**. Enter `$10,000`, pick a six-month horizon, and optionally enter `$12,000` as the target. This target requires a 44% annualized return. Finish the nine questions and review the model response.
 3. Open **Portfolio Analysis**. Inspect allocation, concentration and correlation. Adjust ETF weights, normalize them, and recalculate. Change the Monte Carlo horizon to compare estimated ranges.
-4. Open **Strategy Validation**. Keep the C3 defaults and run the walk-forward test. Inspect the growth chart, the VOO and 60/40 comparisons, the year-by-year returns, and the rebalance history. Change the training window or rebalance frequency and run again to see how sensitive the result is.
+4. Open **Strategy Validation**. Keep the C3 defaults and run the walk-forward test. Inspect the growth chart, the VOO and 60/40 comparisons, the year-by-year returns, and the rebalance history. Try a 2-, 3- or 5-year training window and rebalance every 3, 6 or 12 months to see how sensitive the result is.
 5. Open **Investment Sandbox**. Pick a six-month observation period beginning **2025-08-01** or use the offered default. Advance by a trading day, week, or month, or play the replay. After completion, generate a review and see the 30-day Pro trial. Request an updated recommendation and compare it with the archived replay.
 6. Use **AI Assistant**, join the **Investment Challenge**, claim the labeled sample reward and redeem it in **Rewards**. Preview the mock Pro purchase or the optional brokerage concept from the sandbox.
 7. Open **Profile & Settings → Data Management → Reset All Data**, then confirm. Refresh at the welcome page to verify the initialized state.
